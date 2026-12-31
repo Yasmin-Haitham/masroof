@@ -11,6 +11,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test
+        run: chmod +x gradlew && ./gradlew --no-daemon testDebugUnitTest
       - name: Build
         run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4

@@ -23,8 +23,7 @@ class SmsReceiver : BroadcastReceiver() {
                 for ((address, parts) in grouped) {
                     if (address.isEmpty()) continue
                     val body = parts.joinToString("") { it.messageBody ?: "" }
-                    val time = parts.first().timestampMillis.takeIf { it > 0 } ?: System.currentTimeMillis()
-                    repo.processSms(address, body, time, notify = true)
+                    repo.processSms(address, body, parts.first().timestampMillis, System.currentTimeMillis(), notify = true)
                 }
             } finally {
                 pending.finish()

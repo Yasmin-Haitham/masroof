@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +72,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.masroof.app.budget.BudgetStatus
+import com.masroof.app.category.Categorizer
+import com.masroof.app.category.Category
+import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo.Companion.money
 import com.masroof.app.data.Tx
 import com.masroof.app.sms.TxType
@@ -234,6 +240,7 @@ private fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: 
                 item { TodayCard(s) }
                 item { PeriodCard(s) }
             }
+            if (vm.categories.isNotEmpty()) item { CategoryCard(vm.categories) }
             item {
                 Text(
                     "This period's transactions",
@@ -254,8 +261,8 @@ private fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: 
         }
     }
 
-    if (showAdd) AddDialog(onDismiss = { showAdd = false }) { amount, note ->
-        vm.addManual(amount, note); showAdd = false
+    if (showAdd) AddDialog(onDismiss = { showAdd = false }) { amount, note, category ->
+        vm.addManual(amount, note, category); showAdd = false
     }
     selected?.let { tx -> TxDialog(tx, vm, onDismiss = { selected = null }) }
 }
@@ -321,11 +328,56 @@ private fun PeriodCard(s: BudgetStatus) {
 }
 
 @Composable
+private fun CategoryCard(categories: List<CategorySpend>) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("By category", style = MaterialTheme.typography.labelLarge)
+            categories.forEach { c ->
+                val over = c.limit != null && c.spent > c.limit
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(c.category.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            money(c.spent) + (c.limit?.let { " of ${money(it)}" } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                            color = if (over) Bad else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    if (c.limit != null) {
+                        val used = c.spent / c.limit
+                        LinearProgressIndicator(
+                            progress = { used.toFloat().coerceIn(0f, 1f) },
+                            color = levelColor(used),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Button that opens the category list. [auto] adds a "choose for me" entry, passed on as null. */
+@Composable
+private fun CategoryPicker(current: Category?, auto: Boolean = false, onPick: (Category?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { open = true }) { Text("Category: ${current?.label ?: "Automatic"}") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (auto) DropdownMenuItem(text = { Text("Automatic") }, onClick = { open = false; onPick(null) })
+            Category.entries.forEach { c ->
+                DropdownMenuItem(text = { Text(c.label) }, onClick = { open = false; onPick(c) })
+            }
+        }
+    }
+}
+
+@Composable
 private fun TxRow(tx: Tx, onClick: () -> Unit) {
     val title = tx.merchant ?: tx.note ?: tx.sender ?: "Cash"
     val time = Instant.ofEpochMilli(tx.time).atZone(ZoneId.systemDefault()).format(timeFmt)
     val (label, amountColor) = when (tx.type) {
-        TxType.EXPENSE -> (if (tx.source == "manual") "Cash" else "Spending") to MaterialTheme.colorScheme.onSurface
+        TxType.EXPENSE -> (tx.category.label + if (tx.source == "manual") " · Cash" else "") to MaterialTheme.colorScheme.onSurface
         TxType.INCOME -> "Money in · not counted" to Good
         TxType.CARD_PAYMENT -> "Card payment · not counted" to MaterialTheme.colorScheme.outline
         TxType.IGNORED -> "Ignored" to MaterialTheme.colorScheme.outline
@@ -353,9 +405,10 @@ private fun TxRow(tx: Tx, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AddDialog(onDismiss: () -> Unit, onAdd: (Double, String?) -> Unit) {
+private fun AddDialog(onDismiss: () -> Unit, onAdd: (Double, String?, Category?) -> Unit) {
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<Category?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add cash spending") },
@@ -363,10 +416,11 @@ private fun AddDialog(onDismiss: () -> Unit, onAdd: (Double, String?) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 NumberField("Amount (EGP)", amount) { amount = it }
                 OutlinedTextField(note, { note = it }, label = { Text("What for (optional)") }, singleLine = true)
+                CategoryPicker(category, auto = true) { category = it }
             }
         },
         confirmButton = {
-            TextButton(onClick = { amount.toAmount()?.let { onAdd(it, note) } }, enabled = (amount.toAmount() ?: 0.0) > 0) { Text("Add") }
+            TextButton(onClick = { amount.toAmount()?.let { onAdd(it, note, category) } }, enabled = (amount.toAmount() ?: 0.0) > 0) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
@@ -374,6 +428,8 @@ private fun AddDialog(onDismiss: () -> Unit, onAdd: (Double, String?) -> Unit) {
 
 @Composable
 private fun TxDialog(tx: Tx, vm: MainViewModel, onDismiss: () -> Unit) {
+    val hasMerchant = Categorizer.merchantKey(tx.merchant) != null
+    var forMerchant by remember { mutableStateOf(hasMerchant) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(money(tx.amount)) },
@@ -383,6 +439,16 @@ private fun TxDialog(tx: Tx, vm: MainViewModel, onDismiss: () -> Unit) {
                 Text(tx.body ?: tx.note ?: "Added by hand", style = MaterialTheme.typography.bodyMedium)
                 HorizontalDivider()
                 if (tx.type == TxType.EXPENSE) {
+                    CategoryPicker(tx.category) { c ->
+                        if (c != null) vm.setCategory(tx, c, forMerchant)
+                        onDismiss()
+                    }
+                    if (hasMerchant) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = forMerchant, onCheckedChange = { forMerchant = it })
+                            Text("Use my choice for everything from ${tx.merchant}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     TextButton(onClick = { vm.setExcluded(tx, !tx.excluded); onDismiss() }) {
                         Text(if (tx.excluded) "Count this again" else "Don't count this (e.g. moving money between my accounts)")
                     }
@@ -407,6 +473,9 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
     var periodBudget by rememberSaveable { mutableStateOf(p.periodBudget.toLong().toString()) }
     var monthly by rememberSaveable { mutableStateOf(p.monthlyBudget.toLong().toString()) }
     var payday by rememberSaveable { mutableStateOf(p.payday.toString()) }
+    var limits by rememberSaveable {
+        mutableStateOf(Category.entries.map { p.categoryLimit(it)?.toLong()?.toString() ?: "" })
+    }
     var ignore by rememberSaveable { mutableStateOf(p.ignoreWords) }
     var notifyEach by remember { mutableStateOf(p.notifyEachTx) }
     var warnAt by remember { mutableFloatStateOf(p.warnAt) }
@@ -439,6 +508,18 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
                     onClick = { vm.saveBudget(periodBudget.toAmount() ?: 0.0, monthly.toAmount() ?: 0.0, payday.toIntOrNull()?.coerceIn(1, 31) ?: 26) },
                     enabled = periodBudget.toAmount() != null && monthly.toAmount() != null
                 ) { Text("Save budget") }
+            }
+
+            Section("Category limits") {
+                Text("The most you want to spend in each budget period. Leave empty for no limit. " +
+                    "You're warned at 80% and when you go over.", style = MaterialTheme.typography.bodySmall)
+                Category.entries.forEachIndexed { i, c ->
+                    NumberField("${c.label} (EGP)", limits[i]) { v -> limits = limits.toMutableList().also { it[i] = v } }
+                }
+                Button(
+                    onClick = { vm.saveCategoryLimits(Category.entries.associateWith { limits[it.ordinal].toAmount() }) },
+                    enabled = limits.all { it.isBlank() || it.toAmount() != null }
+                ) { Text("Save limits") }
             }
 
             Section("Alerts") {
@@ -488,7 +569,8 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
                 }
                 Text(
                     "Use this after changing senders or ignore words. Cash entries you added are kept; " +
-                        "\"don't count\" choices on SMS entries are reset.",
+                        "changes you made to this period's SMS entries are reset, and deleted ones come back. " +
+                        "Categories you chose for a merchant are remembered.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

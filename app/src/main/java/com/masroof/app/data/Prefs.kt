@@ -2,6 +2,7 @@ package com.masroof.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.masroof.app.category.Category
 
 /** Small wrapper around SharedPreferences for app settings. */
 class Prefs(context: Context) {
@@ -54,6 +55,13 @@ class Prefs(context: Context) {
     var warnAt: Float
         get() = sp.getFloat("warn_at", 0.8f)
         set(v) = sp.edit().putFloat("warn_at", v.coerceIn(0.5f, 0.95f)).apply()
+
+    /** Spending limit per budget period for a category, or null for no limit. */
+    fun categoryLimit(c: Category): Double? =
+        sp.getFloat("limit_${c.name}", 0f).toDouble().takeIf { it > 0 }
+
+    fun setCategoryLimit(c: Category, limit: Double?) =
+        sp.edit().putFloat("limit_${c.name}", limit?.toFloat() ?: 0f).apply()
 
     fun alertSent(key: String): Boolean = sp.getStringSet("alerts_sent", emptySet())!!.contains(key)
 
