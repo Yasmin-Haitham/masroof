@@ -5,6 +5,8 @@ against a budget that resets on payday, and warns you before you go over.
 
 ## Build
 Open this folder in Android Studio and press Run, or use Build > Build App Bundle(s) / APK(s) > Build APK(s).
+Tests: `./gradlew testDebugUnitTest`
+
 Command line: `./gradlew assembleRelease` gives `app/build/outputs/apk/release/app-release.apk`
 (signed with the debug key so it installs directly).
 
@@ -19,7 +21,13 @@ Command line: `./gradlew assembleRelease` gives `app/build/outputs/apk/release/a
 - Not counted: money in (salary, refunds), payments to your credit card (so purchases aren't counted twice),
   OTP codes, declined transactions, and adverts.
 - Tap any transaction to stop counting it, change its type or delete it. Use + for cash spending.
+- Deleted transactions stay deleted. Settings > Re-read this period's messages brings them back.
 - Settings > Test a message: paste an SMS to see how it's read.
+
+## Categories
+- Each expense gets a category from its merchant name or your note (English and Arabic).
+- Tap a transaction to change it. By default your choice is remembered for that merchant.
+- Settings > Category limits: set a limit per budget period; you're warned at 80% and when you go over.
 
 ## Budget logic
 - Period runs from the start date to the next payday (default 26th).

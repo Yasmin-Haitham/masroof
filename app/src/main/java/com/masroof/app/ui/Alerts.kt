@@ -13,12 +13,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.masroof.app.MainActivity
 import com.masroof.app.R
+import com.masroof.app.category.Category
 
 object Alerts {
     private const val CH_ALERT = "budget_alerts"
     private const val CH_INFO = "spending_updates"
     private const val ID_ALERT = 1001
     private const val ID_INFO = 1002
+    private const val ID_CATEGORY = 1100 // plus the category's position
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -45,6 +47,10 @@ object Alerts {
         )
 
     fun alert(context: Context, title: String, text: String) = post(context, CH_ALERT, ID_ALERT, title, text, true)
+
+    /** Uses its own notification per category, so it doesn't replace a budget alert. */
+    fun categoryAlert(context: Context, category: Category, title: String, text: String) =
+        post(context, CH_ALERT, ID_CATEGORY + category.ordinal, title, text, true)
 
     fun info(context: Context, title: String, text: String) = post(context, CH_INFO, ID_INFO, title, text, false)
 

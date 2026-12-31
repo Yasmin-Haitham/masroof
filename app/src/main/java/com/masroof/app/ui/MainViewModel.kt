@@ -8,6 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.masroof.app.budget.Budget
 import com.masroof.app.budget.BudgetStatus
+import com.masroof.app.category.Category
+import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo
 import com.masroof.app.data.SenderSuggestion
 import com.masroof.app.data.Tx
@@ -28,6 +30,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var status by mutableStateOf<BudgetStatus?>(null)
         private set
     var txs by mutableStateOf<List<Tx>>(emptyList())
+        private set
+    var categories by mutableStateOf<List<CategorySpend>>(emptyList())
         private set
     var smsGranted by mutableStateOf(repo.hasSmsPermission())
         private set
@@ -54,12 +58,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun reload() {
         if (!repo.prefs.setupDone) return
-        val (s, list) = withContext(Dispatchers.IO) {
+        val (s, list, cats) = withContext(Dispatchers.IO) {
             val st = repo.status()
-            st to repo.db.list(repo.prefs.periodStart, repo.prefs.periodEnd)
+            Triple(st, repo.db.list(repo.prefs.periodStart, repo.prefs.periodEnd), repo.categorySpending())
         }
         status = s
         txs = list
+        categories = cats
     }
 
     fun completeSetup(untilPayday: Double, monthly: Double, payday: Int) {
@@ -92,8 +97,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addManual(amount: Double, note: String?) {
-        viewModelScope.launch(Dispatchers.IO) { repo.addManual(amount, note?.ifBlank { null }) }
+    fun addManual(amount: Double, note: String?, category: Category?) {
+        viewModelScope.launch(Dispatchers.IO) { repo.addManual(amount, note?.trim()?.ifEmpty { null }, category) }
     }
 
     fun setExcluded(tx: Tx, excluded: Boolean) {
@@ -102,6 +107,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setType(tx: Tx, type: TxType) {
         viewModelScope.launch(Dispatchers.IO) { repo.db.setType(tx.id, type); Repo.bump() }
+    }
+
+    /** With [forMerchant], also applies to this merchant's other entries and future ones. */
+    fun setCategory(tx: Tx, category: Category, forMerchant: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.db.setCategory(tx.id, category)
+            if (forMerchant && tx.merchant != null) repo.db.setMerchantCategory(tx.merchant, category)
+            Repo.bump()
+        }
+    }
+
+    fun saveCategoryLimits(limits: Map<Category, Double?>) {
+        limits.forEach { (c, v) -> repo.prefs.setCategoryLimit(c, v) }
+        message = "Category limits saved"
+        Repo.bump()
     }
 
     fun delete(tx: Tx) {
@@ -128,12 +148,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setWarnAt(v: Float) { repo.prefs.warnAt = v }
 
-    /** Deletes SMS-based entries and reads them again with the current senders and ignore words. */
+    /** Deletes this period's SMS-based entries and reads them again with the current senders and ignore words. */
     fun rebuildFromSms() {
         viewModelScope.launch {
             busy = true
             val added = withContext(Dispatchers.IO) {
-                repo.db.deleteAllSms()
+                repo.db.clearSmsSince(repo.prefs.periodStart)
                 repo.importInbox(repo.prefs.periodStart)
             }
             busy = false
