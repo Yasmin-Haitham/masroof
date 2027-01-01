@@ -12,15 +12,26 @@ android {
         applicationId = "com.masroof.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
+        // Counts up on every GitHub build, so phones see each one as an update.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 2
         versionName = "1.1"
+    }
+
+    // GitHub Actions provides the permanent key; other builds use the local debug key.
+    val keystore = System.getenv("KEYSTORE_FILE")
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the APK installs without a separate keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
     compileOptions {
