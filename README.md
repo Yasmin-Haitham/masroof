@@ -17,7 +17,7 @@ Command line: `./gradlew assembleRelease` gives `app/build/outputs/apk/release/a
    Settings > Apps > Masroof > ⋮ (top right) > Allow restricted settings, then try again.
 
 ## Updates on your phone (Firebase App Distribution)
-Each merge to `main` sends a new build to the testers. To send another branch: Actions > Build APK > Run workflow.
+Each merge to `main` sends a new build to the `testers` group, managed in the Firebase console under App Distribution > Testers & Groups. To send another branch: Actions > Build APK > Run workflow.
 Firebase only delivers the APK; the app itself doesn't include Firebase.
 
 It needs these repository secrets (Settings > Secrets and variables > Actions). Never commit them: this repository is public.
@@ -26,7 +26,6 @@ It needs these repository secrets (Settings > Secrets and variables > Actions). 
 |---|---|
 | `FIREBASE_APP_ID` | App ID from Firebase project settings, for the Android app `com.masroof.app` |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key of a service account with the Firebase App Distribution Admin role |
-| `FIREBASE_TESTERS` | Email addresses to send builds to, comma separated |
 | `KEYSTORE_BASE64` | The signing keystore, base64 encoded |
 | `KEYSTORE_PASSWORD` | Keystore password (the key must use the same one) |
 | `KEY_ALIAS` | Key name inside the keystore |

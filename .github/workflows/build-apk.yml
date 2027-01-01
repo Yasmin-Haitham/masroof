@@ -41,9 +41,8 @@ jobs:
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           APP_ID: ${{ secrets.FIREBASE_APP_ID }}
-          TESTERS: ${{ secrets.FIREBASE_TESTERS }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase.json
         run: |
           echo "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           npx --yes firebase-tools@16.0.1 appdistribution:distribute app/build/outputs/apk/release/app-release.apk \
-            --app "$APP_ID" --testers "$TESTERS" --release-notes "$(git log -1 --pretty=%B)"
+            --app "$APP_ID" --groups testers --release-notes "$(git log -1 --pretty=%B)"
