@@ -1,11 +1,13 @@
 <resources>
-    <color name="ic_bg">#00695C</color>
-    <color name="app_background">#101214</color>
-    <color name="widget_text">#171A26</color>
-    <color name="widget_muted">#4A5168</color>
-    <color name="widget_panel">#F1F2F7</color>
-    <color name="widget_accent">#6F7AA8</color>
-    <color name="widget_good">#1F6B35</color>
-    <color name="widget_warn">#7A4B00</color>
-    <color name="widget_bad">#A11D1D</color>
+    <color name="app_background">#101A24</color>
+    <color name="widget_text">#F7F8F7</color>
+    <color name="widget_muted">#B5C0C8</color>
+    <color name="widget_panel">#263541</color>
+    <color name="widget_accent">#1D6A72</color>
+    <color name="widget_good">#7FD6D0</color>
+    <color name="widget_warn">#FFC978</color>
+    <color name="widget_bad">#F5A0A0</color>
+    <color name="widget_button">#F6F5F2</color>
+    <color name="widget_on_button">#1C2429</color>
+    <color name="widget_ring_track">#3A4B59</color>
 </resources>

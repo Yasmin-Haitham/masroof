@@ -8,36 +8,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
-val Good = Color(0xFF2E7D32)
-val Warn = Color(0xFFE08A00)
-val Bad = Color(0xFFC62828)
+// Masroof palette. Gradients are for page backgrounds, cards, the selected tab and main actions only.
+val Ink = Color(0xFF101A24) // deep navy
+val Teal = Color(0xFF4DB5B1)
+val Lavender = Color(0xFF987FE0)
+val DeepTeal = Color(0xFF1D6A72)
+val DeepPurple = Color(0xFF6850A0)
+val DarkPanel = Color(0xFF263541)
+val PanelStroke = Color(0xFF526675)
+val OnCard = Color(0xFF17252A)
+val SheetColor = Color(0xFFF6F5F2)
 
-/** The same three levels, readable on the dark background. */
-val GoodOnDark = Color(0xFF6FE39A)
-val WarnOnDark = Color(0xFFFFC65C)
-val BadOnDark = Color(0xFFFF8A80)
+val Good = Color(0xFF4E9B70)
+val Warn = Color(0xFFE6A13A)
+val Bad = Color(0xFFD65E5E)
 
-val Ink = Color(0xFF101214)
-val DarkPanel = Color(0xFF2A2D31)
-private val Panel = Color(0xFFF3F3F5)
+/** Darker, so small text is readable on the light sheet. */
+val GoodText = Color(0xFF2F7650)
+val BadText = Color(0xFFB53F3F)
+
+/** The same three levels for the dark background. */
+val GoodOnDark = Color(0xFF6FCDC8)
+val WarnOnDark = Color(0xFFFFC978)
+val BadOnDark = Color(0xFFF08C8C)
+
+private val Panel = Color(0xFFE9EAE8)
 
 private val Dark = darkColorScheme(
-    primary = Color.White, onPrimary = Ink,
-    background = Ink, onBackground = Color.White,
-    surface = Ink, onSurface = Color.White, onSurfaceVariant = Color(0xFFA3A7AC),
+    primary = SheetColor, onPrimary = Color(0xFF1C2429),
+    background = Ink, onBackground = Color(0xFFF7F8F7),
+    surface = Ink, onSurface = Color(0xFFF7F8F7),
+    surfaceVariant = DarkPanel, onSurfaceVariant = Color(0xFFB5C0C8),
+    surfaceContainer = DarkPanel, outline = PanelStroke, outlineVariant = Color(0xFF3A4B59),
 )
 private val Sheet = lightColorScheme(
-    primary = Color(0xFF1B1D20), onPrimary = Color.White,
-    secondaryContainer = Color(0xFFE4E4E8), onSecondaryContainer = Ink,
-    background = Color.White, onBackground = Color(0xFF1B1D20),
-    surface = Color.White, onSurface = Color(0xFF1B1D20),
-    surfaceVariant = Panel, onSurfaceVariant = Color(0xFF6B6E73),
-    surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White,
+    primary = Color(0xFF1C2429), onPrimary = Color.White,
+    secondaryContainer = Color(0xFFDCE9E9), onSecondaryContainer = Color(0xFF1C2429),
+    background = SheetColor, onBackground = Color(0xFF1C2429),
+    surface = SheetColor, onSurface = Color(0xFF1C2429),
+    surfaceVariant = Panel, onSurfaceVariant = Color(0xFF5C676D),
+    surfaceContainerLow = SheetColor, surfaceContainer = SheetColor, surfaceContainerHigh = SheetColor,
     surfaceContainerHighest = Panel,
-    outline = Color(0xFF7A7D82), outlineVariant = Color(0xFFE6E6E9),
+    outline = Color(0xFF748087), outlineVariant = Color(0xFFDDDFDD),
 )
 
-/** Always dark. White areas use [SheetTheme]. */
+/** Always dark. Light areas use [SheetTheme]. */
 @Composable
 fun MasroofTheme(content: @Composable () -> Unit) = MaterialTheme(colorScheme = Dark, content = content)
 

@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
@@ -115,7 +114,7 @@ abstract class MasroofWidget(@LayoutRes val layout: Int) : AppWidgetProvider() {
             }
             v.setInt(R.id.widget_used, "setBackgroundResource", background)
             v.setTextColor(R.id.widget_used, context.getColor(text))
-            if (layout == R.layout.widget_ring) v.setImageViewBitmap(R.id.widget_ring, ring(s.todayUsedFraction, context.getColor(text)))
+            if (layout == R.layout.widget_ring) v.setImageViewBitmap(R.id.widget_ring, ring(s.todayUsedFraction, context.getColor(text), context.getColor(R.color.widget_ring_track)))
 
             v.setViewVisibility(R.id.widget_eye, View.VISIBLE)
             v.setImageViewResource(R.id.widget_eye, if (hide) R.drawable.ic_eye_off else R.drawable.ic_eye)
@@ -123,14 +122,14 @@ abstract class MasroofWidget(@LayoutRes val layout: Int) : AppWidgetProvider() {
         }
 
         /** Widgets can't draw arcs themselves, so this is sent as a picture. */
-        private fun ring(used: Double, color: Int): Bitmap {
+        private fun ring(used: Double, color: Int, track: Int): Bitmap {
             val size = 320f
             val stroke = 30f
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = stroke
                 strokeCap = Paint.Cap.ROUND
-                this.color = Color.WHITE
+                this.color = track
             }
             return Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888).also {
                 val canvas = Canvas(it)

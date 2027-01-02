@@ -26,10 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.masroof.app.ui.glow
 
 /** Shown instead of the app while it's locked. */
 @Composable
@@ -37,7 +39,7 @@ fun LockScreen() {
     val ask = rememberOwnerCheck("Unlock Masroof", AppLock::unlock)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(Unit) { lifecycle.withResumed { ask() } }
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize().glow(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -70,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.masroof.app.R
+import com.masroof.app.budget.Budget
 import com.masroof.app.budget.BudgetStatus
 import com.masroof.app.category.Categorizer
 import com.masroof.app.data.CardKey
@@ -81,13 +84,14 @@ import com.masroof.app.data.cardKey
 import com.masroof.app.data.cardSpending
 import com.masroof.app.sms.TxType
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val timeFmt = DateTimeFormatter.ofPattern("d MMM, HH:mm")
 
 @Composable
-fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Unit, onAdd: () -> Unit, onCategories: () -> Unit, onCards: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Unit, onAdd: () -> Unit, onCategories: () -> Unit) {
     var selected by remember { mutableStateOf<Tx?>(null) }
     var headerHeight by remember { mutableIntStateOf(0) }
 
@@ -98,9 +102,9 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
             sheetContent = { SheetTheme { Transactions(vm.txs, vm.knownCards) { selected = it } } },
             sheetPeekHeight = (maxHeight - header).coerceAtLeast(260.dp),
             sheetShape = SheetShape,
-            sheetContainerColor = Color.White,
+            sheetContainerColor = SheetColor,
             sheetDragHandle = {
-                Box(Modifier.padding(top = 10.dp).size(36.dp, 4.dp).background(Color(0xFFDADADD), CircleShape))
+                Box(Modifier.padding(top = 10.dp).size(36.dp, 4.dp).background(Color(0xFFC9CCCB), CircleShape))
             },
             containerColor = Color.Transparent,
             contentColor = Color.White,
@@ -118,8 +122,7 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
                     if (!vm.smsGranted) SmsOffCard(requestPerms)
                     vm.status?.let { s ->
                         Today(s, onAdd)
-                        CardRow(cardSpending(vm.txs), vm.knownCards, onCards)
-                        SpendingBar(s, vm.categories, onCategories)
+                        SpendingBar(s, vm.txs, onCategories)
                     }
                 }
             }
@@ -170,40 +173,32 @@ private fun Today(s: BudgetStatus, onAdd: () -> Unit) {
     }
 }
 
-/** Swipeable, with the next card peeking in. Reaches the screen's edges, so it cancels the header's side padding. */
 @Composable
-private fun CardRow(cards: List<CardSpend>, known: List<CardKey>, onClick: () -> Unit) {
-    if (cards.isEmpty()) return
-    LazyRow(
-        Modifier.layout { measurable, constraints ->
-            val side = 20.dp.roundToPx()
-            val row = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + side * 2, maxWidth = constraints.maxWidth + side * 2))
-            layout(constraints.maxWidth, row.height) { row.place(-side, 0) }
-        },
-        contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(cards, key = { "${it.key.bank}|${it.key.last4}" }) {
-            BankCard(it, cardColor(it.key, known), Modifier.size(276.dp, 148.dp).clickable(onClickLabel = "See cards", onClick = onClick))
-        }
-    }
-}
-
-@Composable
-private fun SpendingBar(s: BudgetStatus, categories: List<CategorySpend>, onClick: () -> Unit) {
-    val top = categories.filter { it.spent > 0 }.take(4)
+private fun SpendingBar(s: BudgetStatus, txs: List<Tx>, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFF383B40), Color(0xFF222528))))
-            .clickable(onClickLabel = "See categories", onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp))
+            .clickable(onClickLabel = "See budgets", onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Spent this period", color = Color(0xFFB9BDC2), style = MaterialTheme.typography.bodyMedium)
-            Text(money(s.spentPeriod), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Spent this period", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Text(money(s.spentPeriod), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
-        // A loose cluster: the biggest category is the biggest circle, and every other one sits higher.
-        top.forEachIndexed { i, c ->
-            RoundIcon(c.category.icon, c.category.color, (42 - i * 4).dp, Modifier.offset(y = if (i % 2 == 0) 4.dp else (-6).dp))
+        WeekBars(txs)
+    }
+}
+
+/** Spending on each of the last seven days, today last. */
+@Composable
+private fun WeekBars(txs: List<Tx>) {
+    val today = LocalDate.now()
+    val perDay = txs.filter { it.type == TxType.EXPENSE && !it.excluded }.groupBy { Budget.toDate(it.time) }
+    val days = (6 downTo 0).map { ago -> perDay[today.minusDays(ago.toLong())]?.sumOf { it.amount } ?: 0.0 }
+    val most = days.max()
+    Row(Modifier.height(36.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+        days.forEach {
+            val share = if (most > 0) (it / most).toFloat() else 0f
+            Box(Modifier.width(7.dp).fillMaxHeight(share.coerceAtLeast(0.1f)).background(Brush.verticalGradient(listOf(Color(0xFFBDB2F0), Lavender)), RoundedCornerShape(3.dp)))
         }
     }
 }
@@ -248,7 +243,7 @@ private fun Transactions(txs: List<Tx>, knownCards: List<CardKey>, onOpen: (Tx) 
                     Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            items(shown, key = { it.id }) { tx -> TxRow(tx, cardColor(tx.cardKey, knownCards)) { onOpen(tx) } }
+            items(shown, key = { it.id }) { tx -> TxRow(tx, cardColors(tx.cardKey, knownCards).main) { onOpen(tx) } }
         }
     }
 }
@@ -271,8 +266,8 @@ private fun TxRow(tx: Tx, card: Color, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
-            RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, Color(0xFF17191B), 40.dp)
-            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(Color.White, CircleShape).padding(2.dp).background(card, CircleShape))
+            RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, DarkPanel, 40.dp)
+            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(SheetColor, CircleShape).padding(2.dp).background(card, CircleShape))
         }
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -281,7 +276,7 @@ private fun TxRow(tx: Tx, card: Color, onClick: () -> Unit) {
         Text(
             when (tx.type) { TxType.INCOME -> "+"; TxType.EXPENSE -> "-"; else -> "" } + money(tx.amount),
             fontWeight = FontWeight.SemiBold,
-            color = if (counted) MaterialTheme.colorScheme.onSurface else if (tx.type == TxType.INCOME && !tx.excluded) Good else muted,
+            color = if (counted) MaterialTheme.colorScheme.onSurface else if (tx.type == TxType.INCOME && !tx.excluded) GoodText else muted,
             textDecoration = if (tx.excluded) TextDecoration.LineThrough else null
         )
     }
@@ -319,7 +314,7 @@ private fun TxDialog(tx: Tx, vm: MainViewModel, onDismiss: () -> Unit) {
                         Text("This is actually spending - count it")
                     }
                 }
-                TextButton(onClick = { vm.delete(tx); onDismiss() }) { Text("Delete", color = Bad) }
+                TextButton(onClick = { vm.delete(tx); onDismiss() }) { Text("Delete", color = BadText) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }

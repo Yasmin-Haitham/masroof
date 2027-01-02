@@ -6,6 +6,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
@@ -82,15 +84,15 @@ data class Added(val amount: Double, val category: Category, val leftToday: Doub
 
 private fun leftTodayText(left: Double) = if (left >= 0) "${money(left)} left today" else "${money(-left)} over for today"
 
-private val Green = Color(0xFF0E961A)
+private val Action = Brush.linearGradient(listOf(Color(0xFF9BE3D6), Teal))
 private val keys = listOf("123", "456", "789", ".0${Calculator.BACKSPACE}")
 
-/** Keypad for adding cash spending, shown over the app or the home screen. Turns green once [added] is set. */
+/** Keypad for adding cash spending, shown over the app or the home screen. Fills with colour once [added] is set. */
 @Composable
 fun AddScreen(
     initialCategory: Category?, leftToday: Double?, added: Added?,
     onAdd: (Double, String?, Category?) -> Unit, onClose: () -> Unit,
-) = SheetTheme {
+) = MasroofTheme {
     // Keys and sums read left to right in Arabic too.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         AddContent(initialCategory, leftToday, added, onAdd, onClose)
@@ -114,10 +116,10 @@ private fun AddContent(
         AnimatedVisibility(shown, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }) {
             Surface(
                 Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp),
-                shape = SheetShape
+                shape = SheetShape, border = BorderStroke(1.dp, PanelStroke.copy(alpha = 0.55f))
             ) {
                 Column(
-                    Modifier.imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
+                    Modifier.glow().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     CategoryPicker(category, auto = true) { category = it }
@@ -187,16 +189,16 @@ private fun Keypad(onKey: (Char) -> Unit) {
         }
     }
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(28.dp)).padding(8.dp),
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         keys.forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
-                    Surface(onClick = { onKey(key) }, modifier = Modifier.weight(1f).height(keyHeight), shape = CircleShape) {
+                    Surface(onClick = { onKey(key) }, modifier = Modifier.weight(1f).height(keyHeight), shape = CircleShape, color = Color(0xFF304352)) {
                         Box(contentAlignment = Alignment.Center) {
                             if (key == Calculator.BACKSPACE) Icon(painterResource(R.drawable.ic_backspace), "Delete last", tint = muted)
-                            else Text("$key", fontSize = 23.sp, fontWeight = FontWeight.SemiBold, color = muted)
+                            else Text("$key", fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -211,7 +213,7 @@ private fun SwipeToAdd(enabled: Boolean, onAdd: () -> Unit) {
     val thumb = 48.dp
     var x by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(56.dp).alpha(if (enabled) 1f else 0.45f).clip(CircleShape).background(Color(0xFFE2F5E3))
+        Modifier.fillMaxWidth().height(56.dp).alpha(if (enabled) 1f else 0.45f).clip(CircleShape).background(DeepTeal.copy(alpha = 0.55f))
             .semantics {
                 contentDescription = "Swipe to add"
                 if (enabled) onClick("Add") { onAdd(); true } else disabled()
@@ -231,12 +233,12 @@ private fun SwipeToAdd(enabled: Boolean, onAdd: () -> Unit) {
         ) {
             Text(
                 "Swipe to add", Modifier.align(Alignment.Center).alpha(1f - x / end),
-                color = Color(0xFF17672A), fontWeight = FontWeight.SemiBold
+                color = Color.White, fontWeight = FontWeight.SemiBold
             )
             Box(
-                Modifier.offset { IntOffset(x.roundToInt(), 0) }.padding(4.dp).size(thumb).background(Green, CircleShape),
+                Modifier.offset { IntOffset(x.roundToInt(), 0) }.padding(4.dp).size(thumb).background(Action, CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Filled.Add, null, tint = Color.White) }
+            ) { Icon(Icons.Filled.Add, null, tint = OnCard) }
         }
     }
 }
@@ -247,7 +249,7 @@ private fun Confirmation(added: Added, onClose: () -> Unit) {
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(450)) }
     Box(
         Modifier.fillMaxSize()
-            .drawBehind { drawCircle(Green, grow.value * hypot(size.width, size.height), Offset(size.width, size.height * 0.45f)) }
+            .drawBehind { drawCircle(Brush.linearGradient(listOf(DeepTeal, DeepPurple)), grow.value * hypot(size.width, size.height), Offset(size.width, size.height * 0.45f)) }
             .clickable(null, null, onClick = onClose)
             .alpha(grow.value)
     ) {
