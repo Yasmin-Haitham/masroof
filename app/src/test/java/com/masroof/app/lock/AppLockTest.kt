@@ -42,6 +42,7 @@ class AppLockTest {
             periodBudget = 4000.0
             setupDone = true
             appLock = true
+            name = ""
         }
         keyguard.setIsDeviceSecure(true)
         lockNow()
