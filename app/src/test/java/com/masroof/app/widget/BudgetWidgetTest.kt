@@ -2,6 +2,7 @@ package com.masroof.app.widget
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -30,6 +31,7 @@ class BudgetWidgetTest {
 
     @Before fun setUp() {
         repo = Repo(app, Db(app))
+        share(repo)
         repo.prefs.apply {
             periodStart = Budget.toMillis(LocalDate.now())
             periodEnd = Budget.toMillis(LocalDate.now().plusDays(10))
@@ -38,7 +40,13 @@ class BudgetWidgetTest {
         }
     }
 
-    @After fun tearDown() = repo.db.close()
+    @After fun tearDown() {
+        share(null)
+        repo.db.close()
+    }
+
+    /** Makes the widget use this test's data instead of a copy left over from another test. */
+    private fun share(repo: Repo?) = Repo::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, repo)
 
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
     private fun rendered(layout: Int = R.layout.widget_budget): View = MasroofWidget.render(app, repo, layout).apply(app, FrameLayout(app))
@@ -97,7 +105,7 @@ class BudgetWidgetTest {
     @Test fun theEyeHidesEveryAmount() {
         fun tapEye() {
             rendered().findViewById<View>(R.id.widget_eye).performClick()
-            BudgetWidget().onReceive(app, shadowOf(app).broadcastIntents.last())
+            shadowOf(Looper.getMainLooper()).idle() // delivers the tap to the widget
             waitForDrawing()
         }
         tapEye()

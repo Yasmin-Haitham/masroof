@@ -78,7 +78,7 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /** What was just saved, for the green confirmation. */
-data class Added(val amount: Double, val category: Category, val leftToday: Double)
+data class Added(val amount: Double, val category: Category, val leftToday: Double?)
 
 private fun leftTodayText(left: Double) = if (left >= 0) "${money(left)} left today" else "${money(-left)} over for today"
 
@@ -255,7 +255,7 @@ private fun Confirmation(added: Added, onClose: () -> Unit) {
             Icon(Icons.Filled.Check, null, Modifier.size(72.dp), tint = Color.White)
             Text("${Calculator.plain(added.amount)} EGP", fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color.White)
             Text("Added to ${added.category.label}", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = Color.White)
-            Text(
+            if (added.leftToday != null) Text(
                 leftTodayText(added.leftToday),
                 Modifier.padding(top = 12.dp), fontSize = 19.sp, fontWeight = FontWeight.Medium, color = Color.White
             )
