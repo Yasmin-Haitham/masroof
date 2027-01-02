@@ -2,9 +2,13 @@ package com.masroof.app.widget
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,13 +17,13 @@ import androidx.lifecycle.lifecycleScope
 import com.masroof.app.MainActivity
 import com.masroof.app.category.Category
 import com.masroof.app.data.Repo
-import com.masroof.app.ui.AddDialog
-import com.masroof.app.ui.MasroofTheme
+import com.masroof.app.ui.AddScreen
+import com.masroof.app.ui.Added
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The "Add cash spending" box on its own, shown over the home screen from the widget. */
+/** Adds cash spending. Opens over the app, or over the home screen from the widget. */
 class QuickAddActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,25 +35,33 @@ class QuickAddActivity : ComponentActivity() {
             return
         }
         val category = intent.getStringExtra(EXTRA_CATEGORY)?.let(Category::fromName)
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         setContent {
-            MasroofTheme {
-                var open by remember { mutableStateOf(true) }
-                if (open) AddDialog(category, onDismiss = ::finish) { amount, note, chosen ->
-                    if (!open) return@AddDialog // a quick second tap mustn't add it twice
-                    open = false
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) { repo.addManual(amount, note?.trim()?.ifEmpty { null }, chosen) }
-                        finish()
+            var leftToday by remember { mutableStateOf<Double?>(null) }
+            var saving by remember { mutableStateOf(false) }
+            var added by remember { mutableStateOf<Added?>(null) }
+            LaunchedEffect(Unit) { leftToday = withContext(Dispatchers.IO) { repo.status().leftToday } }
+            AddScreen(
+                category, leftToday, added, onClose = ::finish,
+                onAdd = { amount, note, chosen ->
+                    if (!saving) { // a quick second swipe mustn't add it twice
+                        saving = true
+                        lifecycleScope.launch {
+                            added = withContext(Dispatchers.IO) {
+                                val used = repo.addManual(amount, note?.trim()?.ifEmpty { null }, chosen)
+                                Added(amount, used, repo.status().leftToday)
+                            }
+                        }
                     }
                 }
-            }
+            )
         }
     }
 
     companion object {
         private const val EXTRA_CATEGORY = "category"
 
-        /** [category] null means pick one from the note. */
+        /** For the widget. [category] null means pick one from the note. */
         fun intent(context: Context, category: Category?): Intent =
             Intent(context, QuickAddActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

@@ -66,12 +66,13 @@ class Repo internal constructor(private val context: Context, val db: Db = Db.ge
         return parsed.type
     }
 
-    /** [category] null means pick one from the note. */
-    fun addManual(amount: Double, note: String?, category: Category? = null, time: Long = System.currentTimeMillis()) {
+    /** [category] null means pick one from the note. Returns the category used. */
+    fun addManual(amount: Double, note: String?, category: Category? = null, time: Long = System.currentTimeMillis()): Category {
         val cat = category ?: db.categoryFor(note, null)
         db.insert(null, time, amount, TxType.EXPENSE, note, null, null, "manual", cat, note)
         bump()
         afterNewExpense(amount, note, cat)
+        return cat
     }
 
     /** Reads inbox messages since [sinceMillis]. Returns how many transactions were added. */

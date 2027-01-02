@@ -1,5 +1,6 @@
 <resources>
     <color name="ic_bg">#00695C</color>
+    <color name="app_background">#101214</color>
     <color name="widget_text">#171A26</color>
     <color name="widget_muted">#4A5168</color>
     <color name="widget_panel">#F1F2F7</color>
