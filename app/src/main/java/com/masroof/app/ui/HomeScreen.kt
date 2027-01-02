@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -58,10 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +73,7 @@ import com.masroof.app.R
 import com.masroof.app.budget.BudgetStatus
 import com.masroof.app.category.Categorizer
 import com.masroof.app.data.CardKey
+import com.masroof.app.data.CardSpend
 import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo.Companion.money
 import com.masroof.app.data.Tx
@@ -116,10 +117,8 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
                     }
                     if (!vm.smsGranted) SmsOffCard(requestPerms)
                     vm.status?.let { s ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { Today(s, onAdd) }
-                            CardStack(cardSpending(vm.txs).take(3).map { cardColor(it.key, vm.knownCards) }, onCards)
-                        }
+                        Today(s, onAdd)
+                        CardRow(cardSpending(vm.txs), vm.knownCards, onCards)
                         SpendingBar(s, vm.categories, onCategories)
                     }
                 }
@@ -171,13 +170,20 @@ private fun Today(s: BudgetStatus, onAdd: () -> Unit) {
     }
 }
 
-/** The cards peeking in from the edge of the screen. */
+/** Swipeable, with the next card peeking in. Reaches the screen's edges, so it cancels the header's side padding. */
 @Composable
-private fun CardStack(colors: List<Color>, onClick: () -> Unit) {
-    if (colors.isEmpty()) return
-    Box(Modifier.size(56.dp, 132.dp).clickable(onClickLabel = "See cards", onClick = onClick).semantics { contentDescription = "Cards" }) {
-        colors.forEachIndexed { i, c ->
-            Box(Modifier.offset(x = (8 + i * 15).dp).requiredSize(64.dp, 132.dp).offset(x = 4.dp).background(c, RoundedCornerShape(14.dp)))
+private fun CardRow(cards: List<CardSpend>, known: List<CardKey>, onClick: () -> Unit) {
+    if (cards.isEmpty()) return
+    LazyRow(
+        Modifier.layout { measurable, constraints ->
+            val side = 20.dp.roundToPx()
+            val row = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + side * 2, maxWidth = constraints.maxWidth + side * 2))
+            layout(constraints.maxWidth, row.height) { row.place(-side, 0) }
+        },
+        contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(cards, key = { "${it.key.bank}|${it.key.last4}" }) {
+            BankCard(it, cardColor(it.key, known), Modifier.size(276.dp, 148.dp).clickable(onClickLabel = "See cards", onClick = onClick))
         }
     }
 }

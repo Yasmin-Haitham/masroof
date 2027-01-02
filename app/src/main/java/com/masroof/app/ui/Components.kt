@@ -85,12 +85,12 @@ val Category.color: Color
         Category.OTHER -> Color(0xFF6B6E73)
     }
 
-private val CashBlue = Color(0xFF0A74C7)
+private val CashBlue = Color(0xFF8FD0FF)
 private val cardColors = listOf(
-    Color(0xFFFFE01B), Color(0xFF1FF0C0), Color(0xFFFF9F43), Color(0xFFFF8FB8), Color(0xFFC3A6FF), Color(0xFFB8E04A),
+    Color(0xFFB2F35B), Color(0xFFB4B2FF), Color(0xFFFFD66B), Color(0xFFFFB0CF), Color(0xFF86EBD0), Color(0xFFFFB48A),
 )
 
-/** [known] is every card in a fixed order, so a card keeps its colour. Dark text suits all but cash. */
+/** [known] is every card in a fixed order, so a card keeps its colour. All of them suit dark text. */
 fun cardColor(card: CardKey, known: List<CardKey>): Color =
     if (card == CardKey.CASH) CashBlue else cardColors[known.indexOf(card).coerceAtLeast(0) % cardColors.size]
 
