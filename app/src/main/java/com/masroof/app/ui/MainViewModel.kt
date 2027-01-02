@@ -77,6 +77,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         p.monthlyBudget = monthly
         p.setupDone = true
         setupDone = true
+        repo.bump()
         refresh()
     }
 
@@ -91,9 +92,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val start = Budget.toDate(p.periodStart)
                     p.periodEnd = Budget.toMillis(Budget.nextPayday(start, payday))
                 }
+                repo.bump()
             }
             message = "Budget saved"
-            reload()
         }
     }
 
@@ -102,11 +103,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setExcluded(tx: Tx, excluded: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { repo.db.setExcluded(tx.id, excluded); Repo.bump() }
+        viewModelScope.launch(Dispatchers.IO) { repo.db.setExcluded(tx.id, excluded); repo.bump() }
     }
 
     fun setType(tx: Tx, type: TxType) {
-        viewModelScope.launch(Dispatchers.IO) { repo.db.setType(tx.id, type); Repo.bump() }
+        viewModelScope.launch(Dispatchers.IO) { repo.db.setType(tx.id, type); repo.bump() }
     }
 
     /** With [forMerchant], also applies to this merchant's other entries and future ones. */
@@ -114,18 +115,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.db.setCategory(tx.id, category)
             if (forMerchant && tx.merchant != null) repo.db.setMerchantCategory(tx.merchant, category)
-            Repo.bump()
+            repo.bump()
         }
     }
 
     fun saveCategoryLimits(limits: Map<Category, Double?>) {
         limits.forEach { (c, v) -> repo.prefs.setCategoryLimit(c, v) }
         message = "Category limits saved"
-        Repo.bump()
+        repo.bump()
     }
 
     fun delete(tx: Tx) {
-        viewModelScope.launch(Dispatchers.IO) { repo.db.delete(tx.id); Repo.bump() }
+        viewModelScope.launch(Dispatchers.IO) { repo.db.delete(tx.id); repo.bump() }
     }
 
     fun loadSuggestions() {
@@ -158,7 +159,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             busy = false
             message = "Re-read messages: $added transactions found"
-            Repo.bump()
+            repo.bump()
         }
     }
 

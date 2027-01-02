@@ -1,3 +1,10 @@
 <resources>
     <color name="ic_bg">#00695C</color>
+    <color name="widget_text">#171A26</color>
+    <color name="widget_muted">#4A5168</color>
+    <color name="widget_panel">#F1F2F7</color>
+    <color name="widget_accent">#6F7AA8</color>
+    <color name="widget_good">#1F6B35</color>
+    <color name="widget_warn">#7A4B00</color>
+    <color name="widget_bad">#A11D1D</color>
 </resources>

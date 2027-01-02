@@ -14,6 +14,7 @@ import com.masroof.app.sms.SmsParser
 import com.masroof.app.sms.SmsTiming
 import com.masroof.app.sms.TxType
 import com.masroof.app.ui.Alerts
+import com.masroof.app.widget.BudgetWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.security.MessageDigest
@@ -124,6 +125,12 @@ class Repo internal constructor(private val context: Context, val db: Db = Db.ge
             .map { SenderSuggestion(it.key, it.value, senderMatches(it.key)) }
     }
 
+    /** Call after changing data or the budget: refreshes open screens and the widget. */
+    fun bump() {
+        _version.value = _version.value + 1
+        BudgetWidget.refresh(context, this)
+    }
+
     fun status(): BudgetStatus = Budget.status(db, prefs)
 
     /** Categories with spending or a limit this period, biggest spending first. */
@@ -208,9 +215,8 @@ class Repo internal constructor(private val context: Context, val db: Db = Db.ge
 
     companion object {
         private val _version = MutableStateFlow(0L)
-        /** Bumped whenever data changes, so open screens can refresh. */
+        /** Changes with the data, so open screens can refresh. */
         val version: StateFlow<Long> = _version
-        fun bump() { _version.value = _version.value + 1 }
 
         @Volatile private var instance: Repo? = null
         fun get(context: Context): Repo =

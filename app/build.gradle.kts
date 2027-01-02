@@ -45,6 +45,7 @@ android {
         compose = true
     }
     testOptions {
+        unitTests.isIncludeAndroidResources = true
         unitTests.all {
             // Robolectric downloads Android itself at run time, and Maven Central sometimes rate-limits that.
             it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")

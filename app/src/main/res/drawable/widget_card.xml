@@ -1,0 +1,22 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <solid android:color="@color/widget_panel" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="0.25" android:centerY="0" android:gradientRadius="60%p"
+                android:startColor="#CDEBFB" android:endColor="#00CDEBFB" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="0.85" android:centerY="0.1" android:gradientRadius="75%p"
+                android:startColor="#7F9FEA" android:centerColor="#90A9C0F5" android:endColor="#00DFE7FB" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+</layer-list>
