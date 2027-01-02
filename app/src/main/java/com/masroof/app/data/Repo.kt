@@ -59,7 +59,7 @@ class Repo internal constructor(private val context: Context, val db: Db = Db.ge
         val parsed = SmsParser.parse(body, ParserConfig(prefs.ignoreWordList()))
         if (parsed.type == TxType.IGNORED || parsed.amount == null) return null
         val category = db.categoryFor(parsed.merchant, body)
-        val id = db.insert(hash, sent ?: receivedTime, parsed.amount, parsed.type, parsed.merchant, address, body, "sms", category)
+        val id = db.insert(hash, sent ?: receivedTime, parsed.amount, parsed.type, parsed.merchant, address, body, "sms", category, card = parsed.cardHint)
         if (id == -1L) return null
         bump()
         if (notify && parsed.type == TxType.EXPENSE) afterNewExpense(parsed.amount, parsed.merchant, category)

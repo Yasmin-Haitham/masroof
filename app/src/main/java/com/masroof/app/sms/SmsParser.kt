@@ -132,7 +132,13 @@ object SmsParser {
         }
     }
 
-    private val cardHintRegex = Regex("""(?:\*|x|X|ending(?: with)?|ending in|no\.?|رقم|المنتهية ب|المنتهي ب|المنتهيه ب)\s*\**\s*(\d{4})\b""")
+    private val cardHintRegex = Regex(
+        """(?:\*|(?<![A-Za-z])x+|\bending(?: with| in)?|\b(?:card|account|a/c)(?: no\.?| number)?|رقم|المنتهية ب|المنتهي ب|المنتهيه ب)\s*[*x]*\s*(\d{4})\b""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** The card or account's last four digits, if the message shows them. */
+    fun cardDigits(rawBody: String): String? = cardHintRegex.find(normalize(rawBody))?.groupValues?.get(1)
 
     private val merchantRegexes = listOf(
         Regex("""\b(?:at|@)\s+([A-Za-z0-9&'._\- ]{2,40}?)(?=\s+(?:on|in|at|for|with|using|via|was|is|has|dated|ref|\d{1,2}[/-])\b|[.,;]|$)""", RegexOption.IGNORE_CASE),
@@ -175,7 +181,7 @@ object SmsParser {
             return ParsedSms(TxType.IGNORED, null, null, null, "No transaction amount found")
         }
         val amount = amounts.first().second
-        val card = cardHintRegex.find(text)?.groupValues?.get(1)
+        val card = cardDigits(text)
         val merchant = extractMerchant(text)
 
         containsAny(lower, declinedWords)?.let {

@@ -45,6 +45,10 @@ Keep a backup of the keystore. If it's lost, phones can't update without uninsta
 - Tap a transaction to change it. By default your choice is remembered for that merchant.
 - Settings > Category limits: set a limit per budget period; you're warned at 80% and when you go over.
 
+## Cards
+Spending per card, using the last four digits in your bank's messages. Messages without them are grouped under the bank's name.
+The dot on each transaction shows its card.
+
 ## Home screen widget
 Shows what's left today and adds cash spending without opening the app. Long-press the home screen > Widgets > Masroof.
 It updates after each message or entry, and within about half an hour of a new day.

@@ -8,7 +8,7 @@ import org.junit.Test
 
 class TxFilterTest {
     private fun tx(id: Long, type: TxType, merchant: String?, source: String = "sms", excluded: Boolean = false, category: Category = Category.OTHER) =
-        Tx(id, 0, 10.0, type, merchant, "CIB", null, source, excluded, null, category)
+        Tx(id, 0, 10.0, type, merchant, "CIB", null, source, excluded, null, category, null)
 
     private val txs = listOf(
         tx(1, TxType.EXPENSE, "CARREFOUR", category = Category.GROCERIES),

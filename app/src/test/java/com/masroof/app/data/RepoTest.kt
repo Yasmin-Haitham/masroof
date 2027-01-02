@@ -154,9 +154,20 @@ class RepoTest {
         repo = Repo(app, Db(app))
         val tx = list().single()
         assertEquals(Category.DINING, tx.category)
+        assertEquals("5678", tx.card)
         assertTrue(tx.excluded)
         assertNull(live(noon))
         assertEquals(TxType.EXPENSE, live(noon + hour))
+    }
+
+    @Test fun cardsKeepTheirOrderAndMatchThePeriodTotal() {
+        live(noon)
+        live(noon - hour, text = "Your credit card **1111 was used for EGP 20.00 at UBER.")
+        repo.addManual(5.0, null)
+        assertEquals(listOf(CardKey("cib", "1111"), CardKey("cib", "5678")), repo.db.cards())
+        val cards = cardSpending(list())
+        assertEquals(listOf(50.0, 20.0, 5.0), cards.map { it.spent })
+        assertEquals(repo.db.sumExpenses(from, to), cards.sumOf { it.spent }, 0.0)
     }
 
     class FakeInbox : ContentProvider() {

@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.masroof.app.category.Categorizer
 import com.masroof.app.category.Category
+import com.masroof.app.sms.SmsParser
 import com.masroof.app.sms.TxType
 
 data class Tx(
@@ -21,9 +22,10 @@ data class Tx(
     val excluded: Boolean,
     val note: String?,
     val category: Category,
+    val card: String?, // last four digits
 )
 
-class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masroof.db", null, 2) {
+class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masroof.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,7 +44,8 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masro
                 note TEXT,
                 sms_hash TEXT,
                 category TEXT,
-                deleted INTEGER NOT NULL DEFAULT 0
+                deleted INTEGER NOT NULL DEFAULT 0,
+                card TEXT
             )
             """.trimIndent()
         )
@@ -71,13 +74,22 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masro
                 }
             }
         }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE tx ADD COLUMN card TEXT")
+            db.rawQuery("SELECT id, body FROM tx WHERE body IS NOT NULL", null).use { c ->
+                while (c.moveToNext()) {
+                    val card = SmsParser.cardDigits(c.getString(1)) ?: continue
+                    db.update("tx", ContentValues().apply { put("card", card) }, "id = ?", arrayOf(c.getLong(0).toString()))
+                }
+            }
+        }
     }
 
     /** Returns the new row id, or -1 if this SMS was already stored. */
     fun insert(
         smsHash: String?, time: Long, amount: Double, type: TxType, merchant: String?,
         sender: String?, body: String?, source: String, category: Category,
-        note: String? = null,
+        note: String? = null, card: String? = null,
     ): Long {
         val cv = ContentValues().apply {
             put("sms_key", smsHash?.let { "$it:$time" })
@@ -92,6 +104,7 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masro
             put("excluded", 0)
             put("note", note)
             put("category", category.name)
+            put("card", card)
         }
         return writableDatabase.insertWithOnConflict("tx", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
     }
@@ -195,6 +208,12 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masro
             arrayOf(from.toString(), to.toString())
         ).use { c -> buildList { while (c.moveToNext()) add(c.toTx()) } }
 
+    /** Every card ever seen, oldest first, so each keeps its colour. */
+    fun cards(): List<CardKey> =
+        readableDatabase.rawQuery("SELECT sender, card FROM tx WHERE source = 'sms' AND deleted = 0 ORDER BY time", null)
+            .use { c -> buildSet { while (c.moveToNext()) add(CardKey(c.getString(0).orEmpty().lowercase(), c.getString(1))) } }
+            .toList()
+
     private fun Cursor.toTx(): Tx {
         fun str(col: String): String? = getColumnIndexOrThrow(col).let { if (isNull(it)) null else getString(it) }
         return Tx(
@@ -209,6 +228,7 @@ class Db(context: Context) : SQLiteOpenHelper(context.applicationContext, "masro
             excluded = getInt(getColumnIndexOrThrow("excluded")) == 1,
             note = str("note"),
             category = Category.fromName(str("category")),
+            card = str("card"),
         )
     }
 
