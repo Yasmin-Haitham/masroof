@@ -51,6 +51,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("notify_each_tx", true)
         set(v) = sp.edit().putBoolean("notify_each_tx", v).apply()
 
+    /** Ask for fingerprint, face or PIN when the app opens. */
+    var appLock: Boolean
+        get() = sp.getBoolean("app_lock", false)
+        set(v) = sp.edit().putBoolean("app_lock", v).apply()
+
     /** Show dots instead of amounts on the home screen widgets. */
     var hideAmounts: Boolean
         get() = sp.getBoolean("hide_widget_amounts", false)

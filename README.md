@@ -54,6 +54,10 @@ Four sizes: quick add (2×1), slim bar (4×1), today ring (2×2) and budget card
 Tap the eye, or use Settings > Privacy, to hide the amounts on all of them.
 They update after each message or entry, and within about half an hour of a new day.
 
+## Lock
+Settings > Privacy > Lock Masroof asks for your fingerprint, face or phone PIN when the app opens, and again after 30 seconds away.
+Adding cash from a widget still works while it's locked, without showing what's left. Widgets and notifications still show amounts.
+
 ## Budget logic
 - Period runs from the start date to the next payday (default 26th).
 - Today's allowance = (period budget - spent before today) / days left including today.

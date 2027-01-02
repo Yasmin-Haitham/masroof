@@ -7,6 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.masroof.app.lock.AppLock
+import com.masroof.app.lock.LockScreen
 import com.masroof.app.ui.Alerts
 import com.masroof.app.ui.MainViewModel
 import com.masroof.app.ui.MasroofApp
@@ -20,11 +22,22 @@ class MainActivity : ComponentActivity() {
         // White status icons on the dark header, dark navigation buttons on the white sheet.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         Alerts.createChannels(this)
+        AppLock.hideFromRecents(this, vm.repo.prefs.appLock)
         setContent {
             MasroofTheme {
-                MasroofApp(vm)
+                if (AppLock.isLocked(this, vm.repo.prefs)) LockScreen() else MasroofApp(vm)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.onReturn()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AppLock.onLeave()
     }
 
     override fun onResume() {

@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.masroof.app.MainActivity
 import com.masroof.app.category.Category
 import com.masroof.app.data.Repo
+import com.masroof.app.lock.AppLock
 import com.masroof.app.ui.AddScreen
 import com.masroof.app.ui.Added
 import kotlinx.coroutines.Dispatchers
@@ -34,13 +35,16 @@ class QuickAddActivity : ComponentActivity() {
             finish()
             return
         }
+        // Adding stays quick while the app is locked, but doesn't show what's left.
+        AppLock.lockIfAwayTooLong()
+        val locked = AppLock.isLocked(this, repo.prefs)
         val category = intent.getStringExtra(EXTRA_CATEGORY)?.let(Category::fromName)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
         setContent {
             var leftToday by remember { mutableStateOf<Double?>(null) }
             var saving by remember { mutableStateOf(false) }
             var added by remember { mutableStateOf<Added?>(null) }
-            LaunchedEffect(Unit) { leftToday = withContext(Dispatchers.IO) { repo.status().leftToday } }
+            LaunchedEffect(Unit) { if (!locked) leftToday = withContext(Dispatchers.IO) { repo.status().leftToday } }
             AddScreen(
                 category, leftToday, added, onClose = ::finish,
                 onAdd = { amount, note, chosen ->
@@ -49,7 +53,7 @@ class QuickAddActivity : ComponentActivity() {
                         lifecycleScope.launch {
                             added = withContext(Dispatchers.IO) {
                                 val used = repo.addManual(amount, note?.trim()?.ifEmpty { null }, chosen)
-                                Added(amount, used, repo.status().leftToday)
+                                Added(amount, used, if (locked) null else repo.status().leftToday)
                             }
                         }
                     }

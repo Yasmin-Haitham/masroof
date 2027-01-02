@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +70,8 @@ import com.masroof.app.R
 import com.masroof.app.category.Category
 import com.masroof.app.data.Repo.Companion.money
 import com.masroof.app.sms.TxType
+import com.masroof.app.lock.AppLock
+import com.masroof.app.lock.rememberOwnerCheck
 import com.masroof.app.widget.QuickAddActivity
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
@@ -248,6 +251,14 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
     }
     var ignore by rememberSaveable { mutableStateOf(p.ignoreWords) }
     var notifyEach by remember { mutableStateOf(p.notifyEachTx) }
+    val context = LocalContext.current
+    var appLock by remember { mutableStateOf(p.appLock) }
+    fun setLock(on: Boolean) {
+        appLock = on
+        p.appLock = on
+        (context as? Activity)?.let { AppLock.hideFromRecents(it, on) }
+    }
+    val turnOnLock = rememberOwnerCheck("Turn on the lock") { AppLock.unlock(); setLock(true) }
     var hideAmounts by remember { mutableStateOf(p.hideAmounts) }
     var warnAt by remember { mutableFloatStateOf(p.warnAt) }
     var newSender by remember { mutableStateOf("") }
@@ -358,6 +369,22 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
         }
 
         Section("Privacy") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Lock Masroof")
+                    Text(
+                        "Asks for your fingerprint, face or phone PIN. Widgets and notifications still show amounts.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Switch(checked = appLock, onCheckedChange = {
+                    when {
+                        !it -> setLock(false)
+                        AppLock.available(context) -> turnOnLock()
+                        else -> vm.message = "Set a screen lock in your phone's settings first"
+                    }
+                })
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Hide amounts on home screen widgets", Modifier.weight(1f))
                 Switch(checked = hideAmounts, onCheckedChange = { hideAmounts = it; vm.setHideAmounts(it) })
