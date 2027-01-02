@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -69,9 +72,12 @@ import androidx.compose.ui.unit.sp
 import com.masroof.app.R
 import com.masroof.app.budget.BudgetStatus
 import com.masroof.app.category.Categorizer
+import com.masroof.app.data.CardKey
 import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo.Companion.money
 import com.masroof.app.data.Tx
+import com.masroof.app.data.cardKey
+import com.masroof.app.data.cardSpending
 import com.masroof.app.sms.TxType
 import java.time.Instant
 import java.time.ZoneId
@@ -80,7 +86,7 @@ import java.time.format.DateTimeFormatter
 private val timeFmt = DateTimeFormatter.ofPattern("d MMM, HH:mm")
 
 @Composable
-fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Unit, onAdd: () -> Unit, onCategories: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Unit, onAdd: () -> Unit, onCategories: () -> Unit, onCards: () -> Unit) {
     var selected by remember { mutableStateOf<Tx?>(null) }
     var headerHeight by remember { mutableIntStateOf(0) }
 
@@ -88,7 +94,7 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
         // The sheet starts right under the header, but always leaves room for a few transactions.
         val header = with(LocalDensity.current) { headerHeight.toDp() }
         BottomSheetScaffold(
-            sheetContent = { SheetTheme { Transactions(vm.txs) { selected = it } } },
+            sheetContent = { SheetTheme { Transactions(vm.txs, vm.knownCards) { selected = it } } },
             sheetPeekHeight = (maxHeight - header).coerceAtLeast(260.dp),
             sheetShape = SheetShape,
             sheetContainerColor = Color.White,
@@ -110,7 +116,10 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
                     }
                     if (!vm.smsGranted) SmsOffCard(requestPerms)
                     vm.status?.let { s ->
-                        Today(s, onAdd)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) { Today(s, onAdd) }
+                            CardStack(cardSpending(vm.txs).take(3).map { cardColor(it.key, vm.knownCards) }, onCards)
+                        }
                         SpendingBar(s, vm.categories, onCategories)
                     }
                 }
@@ -162,6 +171,17 @@ private fun Today(s: BudgetStatus, onAdd: () -> Unit) {
     }
 }
 
+/** The cards peeking in from the edge of the screen. */
+@Composable
+private fun CardStack(colors: List<Color>, onClick: () -> Unit) {
+    if (colors.isEmpty()) return
+    Box(Modifier.size(56.dp, 132.dp).clickable(onClickLabel = "See cards", onClick = onClick).semantics { contentDescription = "Cards" }) {
+        colors.forEachIndexed { i, c ->
+            Box(Modifier.offset(x = (8 + i * 15).dp).requiredSize(64.dp, 132.dp).offset(x = 4.dp).background(c, RoundedCornerShape(14.dp)))
+        }
+    }
+}
+
 @Composable
 private fun SpendingBar(s: BudgetStatus, categories: List<CategorySpend>, onClick: () -> Unit) {
     val top = categories.filter { it.spent > 0 }.take(4)
@@ -183,7 +203,7 @@ private fun SpendingBar(s: BudgetStatus, categories: List<CategorySpend>, onClic
 }
 
 @Composable
-private fun Transactions(txs: List<Tx>, onOpen: (Tx) -> Unit) {
+private fun Transactions(txs: List<Tx>, knownCards: List<CardKey>, onOpen: (Tx) -> Unit) {
     var filter by rememberSaveable { mutableStateOf(TxFilter.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -222,13 +242,13 @@ private fun Transactions(txs: List<Tx>, onOpen: (Tx) -> Unit) {
                     Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            items(shown, key = { it.id }) { tx -> TxRow(tx) { onOpen(tx) } }
+            items(shown, key = { it.id }) { tx -> TxRow(tx, cardColor(tx.cardKey, knownCards)) { onOpen(tx) } }
         }
     }
 }
 
 @Composable
-private fun TxRow(tx: Tx, onClick: () -> Unit) {
+private fun TxRow(tx: Tx, card: Color, onClick: () -> Unit) {
     val title = tx.merchant ?: tx.note ?: tx.sender ?: "Cash"
     val time = Instant.ofEpochMilli(tx.time).atZone(ZoneId.systemDefault()).format(timeFmt)
     val counted = tx.type == TxType.EXPENSE && !tx.excluded
@@ -244,7 +264,10 @@ private fun TxRow(tx: Tx, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, Color(0xFF17191B), 40.dp)
+        Box {
+            RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, Color(0xFF17191B), 40.dp)
+            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(Color.White, CircleShape).padding(2.dp).background(card, CircleShape))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("$time · $label", style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -267,7 +290,7 @@ private fun TxDialog(tx: Tx, vm: MainViewModel, onDismiss: () -> Unit) {
         title = { Text(money(tx.amount)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                tx.sender?.let { Text("From: $it", style = MaterialTheme.typography.labelMedium) }
+                tx.sender?.let { Text("From: $it${tx.card?.let { c -> " •••• $c" } ?: ""}", style = MaterialTheme.typography.labelMedium) }
                 Text(tx.body ?: tx.note ?: "Added by hand", style = MaterialTheme.typography.bodyMedium)
                 HorizontalDivider()
                 if (tx.type == TxType.EXPENSE) {

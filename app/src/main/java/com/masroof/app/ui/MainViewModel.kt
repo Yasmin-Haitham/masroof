@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.masroof.app.budget.Budget
 import com.masroof.app.budget.BudgetStatus
 import com.masroof.app.category.Category
+import com.masroof.app.data.CardKey
 import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo
 import com.masroof.app.data.SenderSuggestion
@@ -32,6 +33,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var txs by mutableStateOf<List<Tx>>(emptyList())
         private set
     var categories by mutableStateOf<List<CategorySpend>>(emptyList())
+        private set
+    /** Every card seen so far, in the order that decides its colour. */
+    var knownCards by mutableStateOf<List<CardKey>>(emptyList())
         private set
     var smsGranted by mutableStateOf(repo.hasSmsPermission())
         private set
@@ -58,6 +62,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun reload() {
         if (!repo.prefs.setupDone) return
+        knownCards = withContext(Dispatchers.IO) { repo.db.cards() }
         val (s, list, cats) = withContext(Dispatchers.IO) {
             val st = repo.status()
             Triple(st, repo.db.list(repo.prefs.periodStart, repo.prefs.periodEnd), repo.categorySpending())

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.masroof.app.R
 import com.masroof.app.category.Category
+import com.masroof.app.data.CardKey
 
 val SheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
 
@@ -83,6 +84,15 @@ val Category.color: Color
         Category.CASH -> Color(0xFF4B7A1A)
         Category.OTHER -> Color(0xFF6B6E73)
     }
+
+private val CashBlue = Color(0xFF0A74C7)
+private val cardColors = listOf(
+    Color(0xFFFFE01B), Color(0xFF1FF0C0), Color(0xFFFF9F43), Color(0xFFFF8FB8), Color(0xFFC3A6FF), Color(0xFFB8E04A),
+)
+
+/** [known] is every card in a fixed order, so a card keeps its colour. Dark text suits all but cash. */
+fun cardColor(card: CardKey, known: List<CardKey>): Color =
+    if (card == CardKey.CASH) CashBlue else cardColors[known.indexOf(card).coerceAtLeast(0) % cardColors.size]
 
 /** The blue light in the top corner of each dark page. */
 fun Modifier.glow(): Modifier = drawBehind {

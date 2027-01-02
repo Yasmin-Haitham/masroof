@@ -113,7 +113,7 @@ fun MasroofApp(vm: MainViewModel) {
 
 // ---------------------------------------------------------------- Pages
 
-private enum class Page(val label: String) { CATEGORIES("Categories"), HOME("Home") }
+private enum class Page(val label: String) { CATEGORIES("Categories"), HOME("Home"), CARDS("Cards") }
 
 /** Pages side by side: swipe between them or use the floating bar. */
 @Composable
@@ -131,8 +131,9 @@ private fun MainPages(vm: MainViewModel, requestPerms: () -> Unit, onSettings: (
                 Page.HOME -> HomeScreen(
                     vm, requestPerms, onSettings,
                     onAdd = { context.startActivity(Intent(context, QuickAddActivity::class.java)) },
-                    onCategories = { open(Page.CATEGORIES) }
+                    onCategories = { open(Page.CATEGORIES) }, onCards = { open(Page.CARDS) }
                 )
+                Page.CARDS -> CardsScreen(vm)
             }
         }
         Row(
@@ -150,6 +151,7 @@ private fun MainPages(vm: MainViewModel, requestPerms: () -> Unit, onSettings: (
                     when (page) {
                         Page.CATEGORIES -> Icon(painterResource(R.drawable.ic_tab_categories), page.label, tint = tint)
                         Page.HOME -> Icon(Icons.Filled.Home, page.label, tint = tint)
+                        Page.CARDS -> Icon(painterResource(R.drawable.ic_tab_cards), page.label, tint = tint)
                     }
                 }
             }
