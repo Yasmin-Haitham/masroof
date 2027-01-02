@@ -166,6 +166,7 @@ private fun MainPages(vm: MainViewModel, requestPerms: () -> Unit, onSettings: (
 
 @Composable
 private fun SetupScreen(vm: MainViewModel, requestPerms: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf("") }
     var untilPayday by rememberSaveable { mutableStateOf("4800") }
     var monthly by rememberSaveable { mutableStateOf("8900") }
     var payday by rememberSaveable { mutableStateOf("26") }
@@ -177,6 +178,7 @@ private fun SetupScreen(vm: MainViewModel, requestPerms: () -> Unit) {
                 "It has no internet access, so nothing leaves your phone.",
             style = MaterialTheme.typography.bodyMedium
         )
+        NameField(name) { name = it }
         NumberField("Money to spend until next payday (EGP)", untilPayday) { untilPayday = it }
         NumberField("Budget for each month after that (EGP)", monthly) { monthly = it }
         NumberField("Payday (day of month)", payday, decimal = false) { payday = it }
@@ -200,6 +202,7 @@ private fun SetupScreen(vm: MainViewModel, requestPerms: () -> Unit) {
             (payday.toIntOrNull() ?: 0) in 1..31
         Button(
             onClick = {
+                vm.saveName(name)
                 vm.completeSetup(untilPayday.toAmount()!!, monthly.toAmount()!!, payday.toInt())
             },
             enabled = ok,
@@ -243,6 +246,7 @@ private fun NumberField(
 @Composable
 private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: () -> Unit) {
     val p = vm.repo.prefs
+    var name by rememberSaveable { mutableStateOf(vm.name.orEmpty()) }
     var periodBudget by rememberSaveable { mutableStateOf(p.periodBudget.toLong().toString()) }
     var monthly by rememberSaveable { mutableStateOf(p.monthlyBudget.toLong().toString()) }
     var payday by rememberSaveable { mutableStateOf(p.payday.toString()) }
@@ -274,6 +278,10 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
             }
         }
     ) {
+        Section("Profile") {
+            NameField(name) { name = it; vm.saveName(it) }
+        }
+
         Section("Budget") {
             val end = vm.status?.periodEnd?.format(dayFmt) ?: "payday"
             NumberField("Budget for this period, until $end (EGP)", periodBudget) { periodBudget = it }

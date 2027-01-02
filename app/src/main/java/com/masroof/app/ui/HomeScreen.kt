@@ -80,6 +80,7 @@ import com.masroof.app.data.cardKey
 import com.masroof.app.data.cardSpending
 import com.masroof.app.sms.TxType
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -114,6 +115,7 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
                         Text("Masroof", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
+                    Text(greeting(LocalTime.now()) + (if (vm.name.isNullOrEmpty()) "" else ", ${vm.name}") + " 👋")
                     if (!vm.smsGranted) SmsOffCard(requestPerms)
                     vm.status?.let { s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -126,6 +128,7 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
             }
         }
     }
+    if (vm.name == null) SheetTheme { AskName(vm::saveName) }
     selected?.let { tx -> SheetTheme { TxDialog(tx, vm, onDismiss = { selected = null }) } }
 }
 
