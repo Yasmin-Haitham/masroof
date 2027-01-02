@@ -16,6 +16,22 @@ Command line: `./gradlew assembleRelease` gives `app/build/outputs/apk/release/a
 3. If Android greys out the SMS permission (Android 13+ blocks it for apps installed from a file):
    Settings > Apps > Masroof > ⋮ (top right) > Allow restricted settings, then try again.
 
+## Updates on your phone (Firebase App Distribution)
+Each merge to `main` sends a new build to the `testers` group, managed in the Firebase console under App Distribution > Testers & Groups. To send another branch: Actions > Build APK > Run workflow.
+Firebase only delivers the APK; the app itself doesn't include Firebase.
+
+It needs these repository secrets (Settings > Secrets and variables > Actions). Never commit them: this repository is public.
+
+| Secret | Value |
+|---|---|
+| `FIREBASE_APP_ID` | App ID from Firebase project settings, for the Android app `com.masroof.app` |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON key of a service account with the Firebase App Distribution Admin role |
+| `KEYSTORE_BASE64` | The signing keystore, base64 encoded |
+| `KEYSTORE_PASSWORD` | Keystore password (the key must use the same one) |
+| `KEY_ALIAS` | Key name inside the keystore |
+
+Keep a backup of the keystore. If it's lost, phones can't update without uninstalling, which erases the app's data.
+
 ## How it counts
 - Spending: purchases, withdrawals, transfers out (Arabic and English messages).
 - Not counted: money in (salary, refunds), payments to your credit card (so purchases aren't counted twice),
