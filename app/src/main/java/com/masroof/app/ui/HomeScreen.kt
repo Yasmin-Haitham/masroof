@@ -3,6 +3,7 @@
 package com.masroof.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,18 +11,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,31 +60,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.masroof.app.R
-import com.masroof.app.budget.Budget
 import com.masroof.app.budget.BudgetStatus
 import com.masroof.app.category.Categorizer
-import com.masroof.app.data.CardKey
-import com.masroof.app.data.CardSpend
-import com.masroof.app.data.CategorySpend
 import com.masroof.app.data.Repo.Companion.money
 import com.masroof.app.data.Tx
-import com.masroof.app.data.cardKey
-import com.masroof.app.data.cardSpending
 import com.masroof.app.sms.TxType
 import java.time.Instant
-import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -95,11 +90,14 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
     var selected by remember { mutableStateOf<Tx?>(null) }
     var headerHeight by remember { mutableIntStateOf(0) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().glow()) {
+    BoxWithConstraints(Modifier.fillMaxSize().glow(wave = false)) {
         // The sheet starts right under the header, but always leaves room for a few transactions.
         val header = with(LocalDensity.current) { headerHeight.toDp() }
+        if (headerHeight > 0) BreathingRibbon(Modifier.fillMaxWidth().height(header))
+        // Room for the ribbon between the buttons and the panel, less of it on short screens.
+        val ribbonGap = ((maxHeight - 600.dp) / 3).coerceIn(4.dp, 84.dp)
         BottomSheetScaffold(
-            sheetContent = { SheetTheme { Transactions(vm.txs, vm.knownCards) { selected = it } } },
+            sheetContent = { SheetTheme { Transactions(vm.txs) { selected = it } } },
             sheetPeekHeight = (maxHeight - header).coerceAtLeast(260.dp),
             sheetShape = SheetShape,
             sheetContainerColor = SheetColor,
@@ -112,22 +110,31 @@ fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: () -> Un
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = pad.calculateBottomPadding())) {
                 Column(
                     Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }.statusBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, bottom = 22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(start = 22.dp, end = 22.dp, bottom = 20.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Masroof", Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Row(Modifier.padding(start = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Masroof", Modifier.weight(1f), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Settings", Modifier.size(26.dp)) }
                     }
-                    if (!vm.smsGranted) SmsOffCard(requestPerms)
+                    Text(
+                        buildAnnotatedString {
+                            append(greeting(LocalTime.now()))
+                            vm.name?.takeIf { it.isNotEmpty() }?.let { append(", "); withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(it) } }
+                            append(" 👋")
+                        },
+                        Modifier.padding(start = 10.dp, top = 2.dp), fontSize = 17.sp
+                    )
+                    if (!vm.smsGranted) Box(Modifier.padding(top = 14.dp)) { SmsOffCard(requestPerms) }
                     vm.status?.let { s ->
                         Today(s, onAdd)
-                        SpendingBar(s, vm.txs, onCategories)
+                        Spacer(Modifier.height(ribbonGap + 16.dp))
+                        SpendingBar(s, onCategories)
                     }
                 }
             }
         }
     }
+    if (vm.name == null) SheetTheme { AskName(vm::saveName) }
     selected?.let { tx -> SheetTheme { TxDialog(tx, vm, onDismiss = { selected = null }) } }
 }
 
@@ -144,74 +151,71 @@ private fun SmsOffCard(requestPerms: () -> Unit) = SheetTheme {
 
 @Composable
 private fun Today(s: BudgetStatus, onAdd: () -> Unit) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val over = s.leftToday < 0
-    Column {
-        Text("Left to spend today", color = muted)
+    Column(Modifier.padding(start = 10.dp, top = 20.dp)) {
+        Text("Left to spend today", fontSize = 17.sp)
         Row {
             Text(
-                money(s.leftToday).removeSuffix(" EGP"), Modifier.alignByBaseline(), fontSize = 48.sp, lineHeight = 56.sp,
+                money(s.leftToday).removeSuffix(" EGP"), Modifier.alignByBaseline(), fontSize = 50.sp, lineHeight = 58.sp,
                 fontWeight = FontWeight.Bold, color = if (over) BadOnDark else Color.White
             )
-            Text(" EGP", Modifier.alignByBaseline(), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = muted)
+            Text(" EGP", Modifier.alignByBaseline(), fontSize = 26.sp, fontWeight = FontWeight.Bold)
         }
         val days = if (s.daysLeft == 1) "1 day" else "${s.daysLeft} days"
-        Text(if (s.remaining >= 0) "${money(s.remaining)} until payday · $days" else "${money(-s.remaining)} over budget · $days to payday", color = muted)
-        if (over) Text("The rest of the days get a little less to make up for it.", color = BadOnDark, style = MaterialTheme.typography.bodySmall)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = onAdd, contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
-            Icon(Icons.Filled.Add, null, Modifier.padding(end = 6.dp).size(20.dp))
-            Text("Add cash", fontWeight = FontWeight.SemiBold)
-        }
-        val level = levelColor(s.todayUsedFraction, onDark = true)
         Text(
-            if (over) "Over today" else "${Math.round(s.todayUsedFraction * 100)}% used",
-            Modifier.background(level.copy(alpha = 0.18f), CircleShape).padding(horizontal = 16.dp, vertical = 10.dp),
-            color = level, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge
+            if (s.remaining >= 0) "${money(s.remaining)} until payday · $days" else "${money(-s.remaining)} over budget · $days to payday",
+            color = Color(0xFFD9E0E4), fontSize = 16.sp
         )
+        if (over) Text("The rest of the days get a little less to make up for it.", color = BadOnDark, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onAdd, Modifier.height(46.dp), contentPadding = PaddingValues(start = 18.dp, end = 22.dp)) {
+                Icon(Icons.Filled.Add, null, Modifier.padding(end = 8.dp).size(22.dp))
+                Text("Add expense", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            val level = levelColor(s.todayUsedFraction, onDark = true)
+            Box(
+                Modifier.height(46.dp).clip(CircleShape)
+                    .background(Brush.horizontalGradient(listOf(level.copy(alpha = 0.5f), level.copy(alpha = 0.3f))))
+                    .border(1.dp, level.copy(alpha = 0.4f), CircleShape).padding(horizontal = 22.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (over) "Over today" else "${Math.round(s.todayUsedFraction * 100)}% used", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
 @Composable
-private fun SpendingBar(s: BudgetStatus, txs: List<Tx>, onClick: () -> Unit) {
+private fun SpendingBar(s: BudgetStatus, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
     Row(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp))
-            .clickable(onClickLabel = "See budgets", onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        Modifier.fillMaxWidth().clip(shape)
+            .background(Brush.linearGradient(listOf(Color(0xE0203441), Color(0xCC2A3047), Color(0xCC513F7C))))
+            .border(1.dp, PanelStroke.copy(alpha = 0.6f), shape)
+            .clickable(onClickLabel = "See budgets", onClick = onClick).padding(start = 24.dp, end = 20.dp, top = 13.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Spent this period", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text(money(s.spentPeriod), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("Spent this period", color = Color(0xFFD9E0E4), fontSize = 15.sp)
+            Text(money(s.spentPeriod), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
-        WeekBars(txs)
-    }
-}
-
-/** Spending on each of the last seven days, today last. */
-@Composable
-private fun WeekBars(txs: List<Tx>) {
-    val today = LocalDate.now()
-    val perDay = txs.filter { it.type == TxType.EXPENSE && !it.excluded }.groupBy { Budget.toDate(it.time) }
-    val days = (6 downTo 0).map { ago -> perDay[today.minusDays(ago.toLong())]?.sumOf { it.amount } ?: 0.0 }
-    val most = days.max()
-    Row(Modifier.height(36.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-        days.forEach {
-            val share = if (most > 0) (it / most).toFloat() else 0f
-            Box(Modifier.width(7.dp).fillMaxHeight(share.coerceAtLeast(0.1f)).background(Brush.verticalGradient(listOf(Color(0xFFBDB2F0), Lavender)), RoundedCornerShape(3.dp)))
+        Row(Modifier.height(34.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+            listOf(0.4f, 0.68f, 1f).forEach {
+                Box(Modifier.width(8.dp).fillMaxHeight(it).background(Brush.verticalGradient(listOf(Color(0xFFB79CF5), Color(0xFF8468C4))), RoundedCornerShape(2.dp)))
+            }
         }
     }
 }
 
 @Composable
-private fun Transactions(txs: List<Tx>, knownCards: List<CardKey>, onOpen: (Tx) -> Unit) {
+private fun Transactions(txs: List<Tx>, onOpen: (Tx) -> Unit) {
     var filter by rememberSaveable { mutableStateOf(TxFilter.ALL) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val shown = filter.apply(txs, query)
 
     Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f)) {
-        Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 var open by remember { mutableStateOf(false) }
                 IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_filter), "Filter") }
@@ -229,7 +233,7 @@ private fun Transactions(txs: List<Tx>, knownCards: List<CardKey>, onOpen: (Tx) 
                 singleLine = true, shape = CircleShape
             ) else Text(
                 if (filter == TxFilter.ALL) "Transactions" else filter.label, Modifier.weight(1f).padding(horizontal = 8.dp),
-                style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center
+                fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
             )
             IconButton(onClick = { searching = !searching; query = "" }) {
                 if (searching) Icon(Icons.Filled.Close, "Close search") else Icon(Icons.Filled.Search, "Search")
@@ -238,19 +242,19 @@ private fun Transactions(txs: List<Tx>, knownCards: List<CardKey>, onOpen: (Tx) 
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(bottom = 120.dp)) {
             if (shown.isEmpty()) item {
                 Text(
-                    if (txs.isEmpty()) "Nothing yet. New messages from your bank will show up here. Use Add cash for cash spending."
+                    if (txs.isEmpty()) "Nothing yet. New messages from your bank will show up here. Use Add expense for cash spending."
                     else "No matching transactions.",
                     Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            items(shown, key = { it.id }) { tx -> TxRow(tx, cardColors(tx.cardKey, knownCards).main) { onOpen(tx) } }
+            items(shown, key = { it.id }) { tx -> TxRow(tx) { onOpen(tx) } }
         }
     }
 }
 
 @Composable
-private fun TxRow(tx: Tx, card: Color, onClick: () -> Unit) {
-    val title = tx.merchant ?: tx.note ?: tx.sender ?: "Cash"
+private fun TxRow(tx: Tx, onClick: () -> Unit) {
+    val title = (tx.merchant ?: tx.note ?: tx.sender ?: "Cash").replaceFirstChar { it.uppercase() }
     val time = Instant.ofEpochMilli(tx.time).atZone(ZoneId.systemDefault()).format(timeFmt)
     val counted = tx.type == TxType.EXPENSE && !tx.excluded
     val label = when {
@@ -262,15 +266,12 @@ private fun TxRow(tx: Tx, card: Color, onClick: () -> Unit) {
     }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 22.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Box {
-            RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, DarkPanel, 40.dp)
-            Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(SheetColor, CircleShape).padding(2.dp).background(card, CircleShape))
-        }
+        RoundIcon(if (tx.type == TxType.EXPENSE) tx.category.icon else R.drawable.ic_money_in, Color(0xFF2C3A4E), 46.dp)
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("$time · $label", style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(

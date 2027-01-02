@@ -13,6 +13,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("setup_done", false)
         set(v) = sp.edit().putBoolean("setup_done", v).apply()
 
+    /** For the greeting. Null until the person has been asked, empty if they skipped it. */
+    var name: String?
+        get() = sp.getString("name", null)
+        set(v) = sp.edit().putString("name", v?.trim()).apply()
+
     /** Day of month salary arrives (1-31). */
     var payday: Int
         get() = sp.getInt("payday", 26)

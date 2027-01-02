@@ -36,7 +36,7 @@ Keep a backup of the keystore. If it's lost, phones can't update without uninsta
 - Spending: purchases, withdrawals, transfers out (Arabic and English messages).
 - Not counted: money in (salary, refunds), payments to your credit card (so purchases aren't counted twice),
   OTP codes, declined transactions, and adverts.
-- Tap any transaction to stop counting it, change its type or delete it. Use Add cash for cash spending, with a calculator for sums like 85 × 2.
+- Tap any transaction to stop counting it, change its type or delete it. Use Add expense for cash spending, with a calculator for sums like 85 × 2.
 - Deleted transactions stay deleted. Settings > Re-read this period's messages brings them back.
 - Settings > Test a message: paste an SMS to see how it's read.
 

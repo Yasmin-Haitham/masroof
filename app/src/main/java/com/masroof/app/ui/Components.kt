@@ -119,25 +119,26 @@ fun cardColors(card: CardKey, known: List<CardKey>): CardColors {
     return otherColors[others.indexOf(card).coerceAtLeast(0) % otherColors.size]
 }
 
-/** Dark page background: navy, a teal glow top right, a purple one bottom left and a faint wave. */
-fun Modifier.glow(): Modifier = drawBehind {
+/** Dark page background: navy, a teal glow top right, a purple one bottom left and, unless the page draws its own, a faint [wave]. */
+fun Modifier.glow(wave: Boolean = true): Modifier = drawBehind {
     drawRect(Brush.linearGradient(listOf(Color(0xFF11303E), Ink, Color(0xFF1D1D36)), Offset(size.width, 0f), Offset(0f, size.height)))
     val reach = size.width * 1.05f
     fun light(color: Color, center: Offset) =
         drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.45f), Color.Transparent), center, reach), reach, center)
     light(DeepTeal, Offset(size.width, 0f))
     light(DeepPurple, Offset(0f, size.height))
+    if (!wave) return@drawBehind
 
     val top = size.height * 0.27f
-    val wave = Path().apply {
+    val curve = Path().apply {
         moveTo(0f, top + size.width * 0.34f)
         cubicTo(size.width * 0.35f, top + size.width * 0.5f, size.width * 0.55f, top + size.width * 0.02f, size.width, top - size.width * 0.12f)
     }
     val colors = listOf(Teal.copy(alpha = 0.05f), Teal.copy(alpha = 0.22f), Lavender.copy(alpha = 0.32f))
-    drawPath(wave, Brush.horizontalGradient(colors), style = Stroke(1.dp.toPx()))
-    wave.lineTo(size.width, top + size.width * 0.3f)
-    wave.cubicTo(size.width * 0.7f, top + size.width * 0.3f, size.width * 0.4f, top + size.width * 0.75f, 0f, top + size.width * 0.34f)
-    drawPath(wave, Brush.horizontalGradient(colors.map { it.copy(alpha = it.alpha * 0.35f) }))
+    drawPath(curve, Brush.horizontalGradient(colors), style = Stroke(1.dp.toPx()))
+    curve.lineTo(size.width, top + size.width * 0.3f)
+    curve.cubicTo(size.width * 0.7f, top + size.width * 0.3f, size.width * 0.4f, top + size.width * 0.75f, 0f, top + size.width * 0.34f)
+    drawPath(curve, Brush.horizontalGradient(colors.map { it.copy(alpha = it.alpha * 0.35f) }))
 }
 
 /** A see-through panel with a thin border, for the dark pages. */

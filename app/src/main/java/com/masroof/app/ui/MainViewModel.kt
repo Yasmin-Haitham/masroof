@@ -37,6 +37,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Every card seen so far, in the order that decides its colour. */
     var knownCards by mutableStateOf<List<CardKey>>(emptyList())
         private set
+    var name by mutableStateOf(repo.prefs.name)
+        private set
     var smsGranted by mutableStateOf(repo.hasSmsPermission())
         private set
     var suggestions by mutableStateOf<List<SenderSuggestion>>(emptyList())
@@ -70,6 +72,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         status = s
         txs = list
         categories = cats
+    }
+
+    fun saveName(value: String) {
+        repo.prefs.name = value
+        name = repo.prefs.name
     }
 
     fun completeSetup(untilPayday: Double, monthly: Double, payday: Int) {
