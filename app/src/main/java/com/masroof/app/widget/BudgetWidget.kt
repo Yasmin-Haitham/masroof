@@ -62,7 +62,7 @@ class BudgetWidget : AppWidgetProvider() {
                 v.setInt(R.id.widget_used, "setBackgroundResource", background)
                 v.setTextColor(R.id.widget_used, context.getColor(text))
             } else {
-                v.setTextViewText(R.id.widget_period, context.getString(R.string.widget_setup))
+                v.setTextViewText(R.id.widget_amount, context.getString(R.string.widget_setup))
             }
 
             val openApp = PendingIntent.getActivity(
@@ -70,8 +70,7 @@ class BudgetWidget : AppWidgetProvider() {
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            v.setOnClickPendingIntent(R.id.widget_card, openApp)
-            v.setOnClickPendingIntent(R.id.widget_open, openApp)
+            v.setOnClickPendingIntent(android.R.id.background, openApp) // anywhere but the buttons below
             v.setOnClickPendingIntent(R.id.widget_add, quickAdd(context, null))
             v.setOnClickPendingIntent(R.id.widget_groceries, quickAdd(context, Category.GROCERIES))
             v.setOnClickPendingIntent(R.id.widget_dining, quickAdd(context, Category.DINING))

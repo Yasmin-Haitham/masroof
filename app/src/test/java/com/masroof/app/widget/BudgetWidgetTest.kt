@@ -51,7 +51,7 @@ class BudgetWidgetTest {
         repo.addManual(100.0, null)
         val v = widgets.getViewFor(id)
         assertEquals("300 EGP", v.text(R.id.widget_amount))
-        assertEquals("3,900 EGP left until payday", v.text(R.id.widget_period))
+        assertEquals("3,900 EGP\nuntil payday", v.text(R.id.widget_period))
         assertEquals("25% used", v.text(R.id.widget_used))
         repo.addManual(500.0, null)
         assertEquals("-200 EGP", widgets.getViewFor(id).text(R.id.widget_amount))
@@ -71,12 +71,12 @@ class BudgetWidgetTest {
             assertEquals(QuickAddActivity::class.java.name, intent.component?.className)
             assertEquals(category?.name, intent.getStringExtra("category"))
         }
-        assertEquals(MainActivity::class.java.name, tap(R.id.widget_open).component?.className)
+        assertEquals(MainActivity::class.java.name, tap(android.R.id.background).component?.className)
     }
 
     @Test fun beforeSetupItAsksForABudget() {
         repo.prefs.setupDone = false
-        assertEquals(app.getString(R.string.widget_setup), rendered().text(R.id.widget_period))
-        assertEquals("", rendered().text(R.id.widget_amount))
+        assertEquals(app.getString(R.string.widget_setup), rendered().text(R.id.widget_amount))
+        assertEquals("", rendered().text(R.id.widget_period))
     }
 }
