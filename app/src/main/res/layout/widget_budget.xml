@@ -23,11 +23,21 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:text="@string/widget_left_today"
                 android:textColor="@color/widget_text"
                 android:textSize="14sp" />
+
+            <ImageView
+                android:id="@+id/widget_eye"
+                android:layout_width="40dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/widget_hide_amounts"
+                android:padding="3dp"
+                android:src="@drawable/ic_eye"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/widget_used"

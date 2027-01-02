@@ -14,7 +14,7 @@ import com.masroof.app.sms.SmsParser
 import com.masroof.app.sms.SmsTiming
 import com.masroof.app.sms.TxType
 import com.masroof.app.ui.Alerts
-import com.masroof.app.widget.BudgetWidget
+import com.masroof.app.widget.MasroofWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.security.MessageDigest
@@ -129,7 +129,7 @@ class Repo internal constructor(private val context: Context, val db: Db = Db.ge
     /** Call after changing data or the budget: refreshes open screens and the widget. */
     fun bump() {
         _version.value = _version.value + 1
-        BudgetWidget.refresh(context, this)
+        MasroofWidget.refresh(context, this)
     }
 
     fun status(): BudgetStatus = Budget.status(db, prefs)

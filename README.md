@@ -49,9 +49,10 @@ Keep a backup of the keystore. If it's lost, phones can't update without uninsta
 Spending per card, using the last four digits in your bank's messages. Messages without them are grouped under the bank's name.
 The dot on each transaction shows its card.
 
-## Home screen widget
-Shows what's left today and adds cash spending without opening the app. Long-press the home screen > Widgets > Masroof.
-It updates after each message or entry, and within about half an hour of a new day.
+## Home screen widgets
+Four sizes: quick add (2×1), slim bar (4×1), today ring (2×2) and budget card (4×2). Long-press the home screen > Widgets > Masroof.
+Tap the eye, or use Settings > Privacy, to hide the amounts on all of them.
+They update after each message or entry, and within about half an hour of a new day.
 
 ## Budget logic
 - Period runs from the start date to the next payday (default 26th).

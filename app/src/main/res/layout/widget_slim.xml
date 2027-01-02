@@ -1,0 +1,89 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:padding="6dp"
+    android:theme="@android:style/Theme.DeviceDefault.Light">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_card"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="@string/widget_left_today_short"
+                android:textColor="@color/widget_muted"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/widget_amount"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:gravity="center_vertical"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMinTextSize="11sp"
+                android:autoSizeTextType="uniform"
+                android:maxLines="1"
+                android:textColor="@color/widget_text"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/widget_eye"
+            android:layout_width="36dp"
+            android:layout_height="40dp"
+            android:contentDescription="@string/widget_hide_amounts"
+            android:padding="8dp"
+            android:src="@drawable/ic_eye"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/widget_groceries"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/widget_category_circle"
+            android:contentDescription="@string/widget_add_groceries"
+            android:padding="9dp"
+            android:src="@drawable/ic_widget_groceries" />
+
+        <ImageView
+            android:id="@+id/widget_dining"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/widget_category_circle"
+            android:contentDescription="@string/widget_add_dining"
+            android:padding="9dp"
+            android:src="@drawable/ic_widget_dining" />
+
+        <ImageView
+            android:id="@+id/widget_transport"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/widget_category_circle"
+            android:contentDescription="@string/widget_add_transport"
+            android:padding="9dp"
+            android:src="@drawable/ic_widget_transport" />
+
+        <ImageView
+            android:id="@+id/widget_add"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/widget_button_white"
+            android:contentDescription="@string/widget_add"
+            android:padding="8dp"
+            android:src="@drawable/ic_widget_add" />
+    </LinearLayout>
+</LinearLayout>

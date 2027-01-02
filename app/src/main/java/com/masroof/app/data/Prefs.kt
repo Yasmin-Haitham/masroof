@@ -51,6 +51,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("notify_each_tx", true)
         set(v) = sp.edit().putBoolean("notify_each_tx", v).apply()
 
+    /** Show dots instead of amounts on the home screen widgets. */
+    var hideAmounts: Boolean
+        get() = sp.getBoolean("hide_widget_amounts", false)
+        set(v) = sp.edit().putBoolean("hide_widget_amounts", v).apply()
+
     /** Warn when today's spending reaches this share of today's allowance (0.5-0.95). */
     var warnAt: Float
         get() = sp.getFloat("warn_at", 0.8f)

@@ -248,6 +248,7 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
     }
     var ignore by rememberSaveable { mutableStateOf(p.ignoreWords) }
     var notifyEach by remember { mutableStateOf(p.notifyEachTx) }
+    var hideAmounts by remember { mutableStateOf(p.hideAmounts) }
     var warnAt by remember { mutableFloatStateOf(p.warnAt) }
     var newSender by remember { mutableStateOf("") }
     var testBody by rememberSaveable { mutableStateOf("") }
@@ -357,6 +358,10 @@ private fun SettingsScreen(vm: MainViewModel, requestPerms: () -> Unit, onBack: 
         }
 
         Section("Privacy") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Hide amounts on home screen widgets", Modifier.weight(1f))
+                Switch(checked = hideAmounts, onCheckedChange = { hideAmounts = it; vm.setHideAmounts(it) })
+            }
             Text(
                 "Masroof has no internet permission. Your messages and spending stay in this app's storage on this phone.",
                 style = MaterialTheme.typography.bodySmall

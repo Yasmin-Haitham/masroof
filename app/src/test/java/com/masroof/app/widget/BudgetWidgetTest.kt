@@ -41,13 +41,15 @@ class BudgetWidgetTest {
     @After fun tearDown() = repo.db.close()
 
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
-    private fun rendered(): View = BudgetWidget.render(app, repo).apply(app, FrameLayout(app))
+    private fun rendered(layout: Int = R.layout.widget_budget): View = MasroofWidget.render(app, repo, layout).apply(app, FrameLayout(app))
+
+    private fun waitForDrawing() =
+        Thread.getAllStackTraces().keys.filter { it.name == MasroofWidget.DRAW_THREAD }.forEach { it.join() }
 
     @Test fun placedWidgetUpdatesWhenCashIsAdded() {
         val widgets = shadowOf(AppWidgetManager.getInstance(app))
         val id = widgets.createWidget(BudgetWidget::class.java, R.layout.widget_budget)
-        // Its first drawing happens in the background and would overlap with the changes below.
-        Thread.getAllStackTraces().keys.filter { it.name == BudgetWidget.DRAW_THREAD }.forEach { it.join() }
+        waitForDrawing() // the first one would overlap with the changes below
         repo.addManual(100.0, null)
         val v = widgets.getViewFor(id)
         assertEquals("300 EGP", v.text(R.id.widget_amount))
@@ -72,6 +74,41 @@ class BudgetWidgetTest {
             assertEquals(category?.name, intent.getStringExtra("category"))
         }
         assertEquals(MainActivity::class.java.name, tap(android.R.id.background).component?.className)
+    }
+
+    @Test fun eachSizeShowsTodaysMoney() {
+        repo.addManual(100.0, null)
+        fun amounts() = listOf(R.layout.widget_quick_add, R.layout.widget_slim, R.layout.widget_ring).map { rendered(it).text(R.id.widget_amount) }
+        assertEquals(listOf("300 left", "300 EGP", "300"), amounts())
+        assertEquals("10 days to payday", rendered(R.layout.widget_ring).text(R.id.widget_days))
+        repo.addManual(500.0, null)
+        assertEquals(listOf("200 over", "-200 EGP", "200"), amounts())
+        assertEquals("EGP over", rendered(R.layout.widget_ring).text(R.id.widget_unit))
+    }
+
+    @Test fun quickAddIsOneBigButton() {
+        rendered(R.layout.widget_quick_add).performClick()
+        assertEquals(QuickAddActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+        repo.prefs.setupDone = false
+        rendered(R.layout.widget_quick_add).performClick()
+        assertEquals(MainActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+    }
+
+    @Test fun theEyeHidesEveryAmount() {
+        fun tapEye() {
+            rendered().findViewById<View>(R.id.widget_eye).performClick()
+            BudgetWidget().onReceive(app, shadowOf(app).broadcastIntents.last())
+            waitForDrawing()
+        }
+        tapEye()
+        listOf(R.layout.widget_budget, R.layout.widget_quick_add, R.layout.widget_slim, R.layout.widget_ring).forEach { layout ->
+            val texts = ArrayList<View>().also { rendered(layout).findViewsWithText(it, "400", View.FIND_VIEWS_WITH_TEXT) } +
+                ArrayList<View>().also { rendered(layout).findViewsWithText(it, "4,000", View.FIND_VIEWS_WITH_TEXT) }
+            assertEquals(0, texts.size)
+            assertEquals("••••", rendered(layout).text(R.id.widget_amount).take(4))
+        }
+        tapEye()
+        assertEquals("400 EGP", rendered().text(R.id.widget_amount))
     }
 
     @Test fun beforeSetupItAsksForABudget() {
