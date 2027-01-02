@@ -29,6 +29,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to the real app, with its own data.
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")

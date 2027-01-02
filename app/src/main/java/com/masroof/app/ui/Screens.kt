@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -116,7 +118,7 @@ fun MasroofApp(vm: MainViewModel) {
 
 // ---------------------------------------------------------------- Pages
 
-private enum class Page(val label: String) { CATEGORIES("Categories"), HOME("Home"), CARDS("Cards") }
+private enum class Page(val label: String) { CATEGORIES("Budgets"), HOME("Home"), CARDS("Cards") }
 
 /** Pages side by side: swipe between them or use the floating bar. */
 @Composable
@@ -134,23 +136,29 @@ private fun MainPages(vm: MainViewModel, requestPerms: () -> Unit, onSettings: (
                 Page.HOME -> HomeScreen(
                     vm, requestPerms, onSettings,
                     onAdd = { context.startActivity(Intent(context, QuickAddActivity::class.java)) },
-                    onCategories = { open(Page.CATEGORIES) }, onCards = { open(Page.CARDS) }
+                    onCategories = { open(Page.CATEGORIES) }
                 )
                 Page.CARDS -> CardsScreen(vm)
             }
         }
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)
-                .shadow(12.dp, CircleShape).background(Color(0xFF1A1C1E), CircleShape).padding(5.dp).selectableGroup()
+                .shadow(12.dp, CircleShape).background(Color(0xFF1E2C38), CircleShape).border(1.dp, PanelStroke.copy(alpha = 0.55f), CircleShape).padding(5.dp).selectableGroup()
         ) {
             Page.entries.forEach { page ->
                 val selected = pager.targetPage == page.ordinal
                 Box(
-                    Modifier.size(64.dp, 48.dp).clip(CircleShape).background(if (selected) Color.White else Color.Transparent)
+                    Modifier.size(80.dp, 48.dp).clip(CircleShape).then(
+                        when {
+                            !selected -> Modifier
+                            page == Page.HOME -> Modifier.background(SheetColor)
+                            else -> Modifier.background(Brush.linearGradient(listOf(SheetColor, Color(0xFFA8D8F0))))
+                        }
+                    )
                         .selectable(selected, role = Role.Tab) { open(page) },
                     contentAlignment = Alignment.Center
                 ) {
-                    val tint = if (selected) Ink else Color(0xFFB4B7BB)
+                    val tint = if (selected) Color(0xFF34404E) else Color.White
                     when (page) {
                         Page.CATEGORIES -> Icon(painterResource(R.drawable.ic_tab_categories), page.label, tint = tint)
                         Page.HOME -> Icon(Icons.Filled.Home, page.label, tint = tint)
