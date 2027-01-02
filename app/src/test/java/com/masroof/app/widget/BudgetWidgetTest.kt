@@ -1,0 +1,80 @@
+package com.masroof.app.widget
+
+import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.test.core.app.ApplicationProvider
+import com.masroof.app.MainActivity
+import com.masroof.app.R
+import com.masroof.app.budget.Budget
+import com.masroof.app.category.Category
+import com.masroof.app.data.Db
+import com.masroof.app.data.Repo
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class BudgetWidgetTest {
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private lateinit var repo: Repo
+
+    @Before fun setUp() {
+        repo = Repo(app, Db(app))
+        repo.prefs.apply {
+            periodStart = Budget.toMillis(LocalDate.now())
+            periodEnd = Budget.toMillis(LocalDate.now().plusDays(10))
+            periodBudget = 4000.0
+            setupDone = true
+        }
+    }
+
+    @After fun tearDown() = repo.db.close()
+
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun rendered(): View = BudgetWidget.render(app, repo).apply(app, FrameLayout(app))
+
+    @Test fun placedWidgetUpdatesWhenCashIsAdded() {
+        val widgets = shadowOf(AppWidgetManager.getInstance(app))
+        val id = widgets.createWidget(BudgetWidget::class.java, R.layout.widget_budget)
+        repo.addManual(100.0, null)
+        val v = widgets.getViewFor(id)
+        assertEquals("300 EGP", v.text(R.id.widget_amount))
+        assertEquals("3,900 EGP left until payday", v.text(R.id.widget_period))
+        assertEquals("25% used", v.text(R.id.widget_used))
+        repo.addManual(500.0, null)
+        assertEquals("-200 EGP", widgets.getViewFor(id).text(R.id.widget_amount))
+        assertEquals("Over", widgets.getViewFor(id).text(R.id.widget_used))
+    }
+
+    @Test fun buttonsOpenTheRightThing() {
+        val v = rendered()
+        fun tap(id: Int) = v.findViewById<View>(id).performClick().let { shadowOf(app).nextStartedActivity }
+        mapOf(
+            R.id.widget_groceries to Category.GROCERIES,
+            R.id.widget_dining to Category.DINING,
+            R.id.widget_transport to Category.TRANSPORT,
+            R.id.widget_add to null,
+        ).forEach { (id, category) ->
+            val intent = tap(id)
+            assertEquals(QuickAddActivity::class.java.name, intent.component?.className)
+            assertEquals(category?.name, intent.getStringExtra("category"))
+        }
+        assertEquals(MainActivity::class.java.name, tap(R.id.widget_open).component?.className)
+    }
+
+    @Test fun beforeSetupItAsksForABudget() {
+        repo.prefs.setupDone = false
+        assertEquals(app.getString(R.string.widget_setup), rendered().text(R.id.widget_period))
+        assertEquals("", rendered().text(R.id.widget_amount))
+    }
+}

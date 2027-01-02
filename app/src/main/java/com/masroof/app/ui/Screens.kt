@@ -65,6 +65,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -185,14 +187,16 @@ private fun RestrictedSettingsHint() {
 }
 
 @Composable
-private fun NumberField(label: String, value: String, decimal: Boolean = true, onChange: (String) -> Unit) {
+private fun NumberField(
+    label: String, value: String, decimal: Boolean = true, modifier: Modifier = Modifier, onChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = { v -> onChange(v.filter { it.isDigit() || (decimal && (it == '.' || it == ',')) }) },
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 
@@ -261,7 +265,7 @@ private fun HomeScreen(vm: MainViewModel, requestPerms: () -> Unit, onSettings: 
         }
     }
 
-    if (showAdd) AddDialog(onDismiss = { showAdd = false }) { amount, note, category ->
+    if (showAdd) AddDialog(initialCategory = null, onDismiss = { showAdd = false }) { amount, note, category ->
         vm.addManual(amount, note, category); showAdd = false
     }
     selected?.let { tx -> TxDialog(tx, vm, onDismiss = { selected = null }) }
@@ -404,20 +408,24 @@ private fun TxRow(tx: Tx, onClick: () -> Unit) {
     }
 }
 
+/** Also used by the widget. The amount is focused first, so the keyboard is ready. */
 @Composable
-private fun AddDialog(onDismiss: () -> Unit, onAdd: (Double, String?, Category?) -> Unit) {
+internal fun AddDialog(initialCategory: Category?, onDismiss: () -> Unit, onAdd: (Double, String?, Category?) -> Unit) {
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<Category?>(null) }
+    var category by remember { mutableStateOf(initialCategory) }
+    val amountFocus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add cash spending") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                NumberField("Amount (EGP)", amount) { amount = it }
+                NumberField("Amount (EGP)", amount, modifier = Modifier.focusRequester(amountFocus)) { amount = it }
                 OutlinedTextField(note, { note = it }, label = { Text("What for (optional)") }, singleLine = true)
                 CategoryPicker(category, auto = true) { category = it }
             }
+            // Inside the dialog, because the field doesn't exist before its content does.
+            LaunchedEffect(Unit) { amountFocus.requestFocus() }
         },
         confirmButton = {
             TextButton(onClick = { amount.toAmount()?.let { onAdd(it, note, category) } }, enabled = (amount.toAmount() ?: 0.0) > 0) { Text("Add") }
