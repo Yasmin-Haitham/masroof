@@ -18,22 +18,29 @@ class BudgetWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val pending = goAsync()
-        Thread {
+        Thread({
             try {
-                manager.updateAppWidget(ids, render(context, Repo.get(context)))
+                draw(context, Repo.get(context), manager, ids)
             } finally {
                 pending?.finish()
             }
-        }.start()
+        }, DRAW_THREAD).start()
     }
 
     companion object {
+        internal const val DRAW_THREAD = "widget-draw"
+
         /** Redraws every placed widget. Reads the database. */
         fun refresh(context: Context, repo: Repo) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, BudgetWidget::class.java))
-            if (ids.isNotEmpty()) manager.updateAppWidget(ids, render(context, repo))
+            if (ids.isNotEmpty()) draw(context, repo, manager, ids)
         }
+
+        /** One at a time, so an older drawing can't replace a newer one. */
+        @Synchronized
+        private fun draw(context: Context, repo: Repo, manager: AppWidgetManager, ids: IntArray) =
+            manager.updateAppWidget(ids, render(context, repo))
 
         internal fun render(context: Context, repo: Repo): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.widget_budget)

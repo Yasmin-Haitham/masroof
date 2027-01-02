@@ -46,6 +46,8 @@ class BudgetWidgetTest {
     @Test fun placedWidgetUpdatesWhenCashIsAdded() {
         val widgets = shadowOf(AppWidgetManager.getInstance(app))
         val id = widgets.createWidget(BudgetWidget::class.java, R.layout.widget_budget)
+        // Its first drawing happens in the background and would overlap with the changes below.
+        Thread.getAllStackTraces().keys.filter { it.name == BudgetWidget.DRAW_THREAD }.forEach { it.join() }
         repo.addManual(100.0, null)
         val v = widgets.getViewFor(id)
         assertEquals("300 EGP", v.text(R.id.widget_amount))
