@@ -98,10 +98,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addManual(amount: Double, note: String?, category: Category?) {
-        viewModelScope.launch(Dispatchers.IO) { repo.addManual(amount, note?.trim()?.ifEmpty { null }, category) }
-    }
-
     fun setExcluded(tx: Tx, excluded: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { repo.db.setExcluded(tx.id, excluded); repo.bump() }
     }
