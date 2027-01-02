@@ -1,15 +1,29 @@
 <resources>
     <string name="app_name">Masroof</string>
-    <string name="widget_name">Masroof budget</string>
+    <string name="widget_name">Budget card</string>
+    <string name="widget_quick_add_name">Quick add</string>
+    <string name="widget_slim_name">Slim bar</string>
+    <string name="widget_ring_name">Today ring</string>
     <string name="widget_description">See what\'s left today and add cash spending</string>
-    <string name="widget_until_payday">%1$s left until payday</string>
+    <string name="widget_quick_add_description">Add cash spending with one tap</string>
+    <string name="widget_ring_description">A ring that fills as you spend today\'s money</string>
+    <string name="widget_until_payday">%1$s\nuntil payday</string>
     <string name="widget_left_today">Left to spend today</string>
     <string name="widget_used">%1$d%% used</string>
     <string name="widget_over">Over</string>
     <string name="widget_setup">Tap to set your budget</string>
     <string name="widget_add">Add cash</string>
-    <string name="widget_open">Open app</string>
     <string name="widget_add_groceries">Add groceries</string>
     <string name="widget_add_dining">Add dining or coffee</string>
     <string name="widget_add_transport">Add transport</string>
+    <string name="widget_setup_short">Set budget</string>
+    <string name="widget_left_today_short">Left today</string>
+    <string name="widget_amount_left">left</string>
+    <string name="widget_amount_over">over</string>
+    <string name="widget_hide_amounts">Hide amounts</string>
+    <string name="widget_show_amounts">Show amounts</string>
+    <plurals name="widget_days">
+        <item quantity="one">%1$d day to payday</item>
+        <item quantity="other">%1$d days to payday</item>
+    </plurals>
 </resources>

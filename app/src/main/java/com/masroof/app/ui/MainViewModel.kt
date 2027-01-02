@@ -148,6 +148,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setNotifyEach(on: Boolean) { repo.prefs.notifyEachTx = on }
 
+    fun setHideAmounts(on: Boolean) {
+        repo.prefs.hideAmounts = on
+        viewModelScope.launch(Dispatchers.IO) { repo.bump() }
+    }
+
     fun setWarnAt(v: Float) { repo.prefs.warnAt = v }
 
     /** Deletes this period's SMS-based entries and reads them again with the current senders and ignore words. */
